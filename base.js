@@ -34,7 +34,7 @@ const hot = window.claude?.hot; if (hot?.data?.saldo != null) S = Object.assign(
 S.bots = {}; S.grupos = (S.grupos || []).map((g) => ({ ...g, membros: g.membros.filter((m) => m === '@eu'), lider: '@eu' })).filter((g) => g.membros.length); S.notif = (S.notif || []).filter((n) => !n.de || n.de === 'Yuki'); S.pend = {}; S.sessao = null; delete S.duelVivo;
 if (S.cofre > 0) S.temCofre = true;
 if (S.grupo) { const g = S.grupo; S.grupos = S.grupos.map((x) => ({ ...x, membros: x.membros.filter((m) => !g.membros.includes(m)) })).filter((x) => x.membros.length); S.grupos.push({ id: 'g' + Date.now(), nome: g.nome, lider: '@eu', membros: ['@eu', ...g.membros] }); delete S.grupo; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { Y.aoSalvar && Y.aoSalvar(); } catch (e) {} };
 hot?.snapshot?.(() => S);
 Y.S = S; Y.save = save; Y.novo = novo;
 const EU = '@eu'; Y.EU = EU;
@@ -269,9 +269,10 @@ Y.moldura = (k = 'preto') => { const d = Y.BORDAS[k] || Y.BORDAS.preto, id = 'mb
   const suits = d.su || (!d.f && !d.seg && n === 8) ? [0, 1, 2, 3].map((i) => `<path d="${SUIT[i % 2]}" fill="${d.su || '#fff'}" transform="rotate(${i * 90}) translate(0 -42.5) scale(.62)"/>`).join('') : '';
   return `<svg viewBox="-56 -56 112 112" aria-hidden="true" class="${d.glow ? 'glow' : ''}" style="${d.glow ? `--gl:${d.glow}` : ''}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${(d.g || [])[0]}"/><stop offset="1" stop-color="${(d.g || [])[1]}"/></linearGradient></defs><circle r="50" fill="#1b0b0d"/>${ring}${spots}${suits}${d.rim ? `<circle r="49.5" fill="none" stroke="${d.rim}" stroke-width="2.5"/><circle r="45.5" fill="none" stroke="${d.rim}" stroke-width="1" opacity=".7"/>` : ''}<circle r="35" fill="none" stroke="#1b0b0d" stroke-width="3"/><circle r="32" fill="none" stroke="${d.rim || '#fff'}" stroke-width="2.5"/>${d.ico ? `<circle cx="36" cy="36" r="12" fill="#1b0b0d"/><circle cx="36" cy="36" r="10" fill="${(d.g || d.seg)[0]}"/><text x="36" y="40" font-size="12" text-anchor="middle">${d.ico}</text>` : ''}</svg>`; };
 const BOT_BORDA = { Silva: 'milionario', Mel: 'queridinho', Rafa: 'baleia', Duda: 'raposa' };
-Y.bordaDe = (id) => (id === EU ? S.perfil.borda || 'vermelho' : id === 'Yuki' ? 'ouro' : BOT_BORDA[id] || 'preto');
+Y.bordaDe = (id) => (id === EU ? S.perfil.borda || 'vermelho' : id === 'Yuki' ? 'ouro' : (Y.REAIS && Y.REAIS[id] && Y.REAIS[id].perfil.borda) || BOT_BORDA[id] || 'preto');
 Y.pfp = (id, s = 48, o = {}) => { const eu = id === EU, a = Y.AV[id] || ['🙂', '#eee'];
-  const inner = eu && S.perfil.foto ? `<img src="${S.perfil.foto}" alt="">` : eu ? S.perfil.av : id === 'Yuki' ? '<img src="yuki.jpg" alt="Yuki">' : a[0];
+  const rp = !eu && Y.REAIS && Y.REAIS[id] ? Y.REAIS[id].perfil : null;
+  const inner = eu && S.perfil.foto ? `<img src="${S.perfil.foto}" alt="">` : eu ? S.perfil.av : id === 'Yuki' ? '<img src="yuki.jpg" alt="Yuki">' : rp ? (rp.foto ? `<img src="${rp.foto}" alt="">` : rp.av || '🙂') : a[0];
   return `<span class="pfp ${o.dead ? 'dead' : ''}" style="--s:${s}px;--bgp:${eu ? '#fff3ee' : a[1]}">${Y.moldura(o.cor ? 'ouro' : o.borda || Y.bordaDe(id))}<span class="in">${inner}</span>${o.crown ? '<span class="crown">👑</span>' : ''}</span>`; };
 // ================== grupos ==================
 Y.meuGrupo = () => S.grupos.find((g) => g.membros.includes(EU));

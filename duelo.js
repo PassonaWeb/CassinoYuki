@@ -21,7 +21,7 @@ const cabe = (l, v) => (l.rateio || l.membros).find((m) => (m === EU ? S.saldo :
 Y.jogo('desafio', { em: '⚔️', nome: 'Desafiar', tag: '', tela: () => {
   const mg = Y.meuGrupo(), lider = mg && mg.lider === EU && mg.membros.length > 1;
   const jog = Object.keys(S.bots).filter((b) => !mg || !mg.membros.includes(b)), grupos = S.grupos.filter((g) => g !== mg);
-  if (!jog.length && !grupos.length) return { html: '<div class="box vazio" style="margin-top:12px"><em>⚔️</em><b>Ainda não tem ninguém pra desafiar</b><small>Quando seus amigos instalarem o app, eles aparecem aqui. Enquanto isso, desafie a Yuki nos jogos!</small></div>' };
+  if (!jog.length && !grupos.length) return { html: '<div class="box vazio" style="margin-top:12px"><em>⚔️</em><b>Desafio entre amigos chega logo</b><small>O ranking, o pix e o roubo já funcionam com a galera de verdade. Os desafios na arena e os grupos são a próxima parte. Enquanto isso, desafie a Yuki nos jogos!</small></div>' };
   return { html: `
     ${lider ? `<p class="lbl">Jogar como</p><div class="two"><button class="chip press on" data-como="eu">🧍 Sozinho</button><button class="chip press" data-como="grupo">👯 ${esc(mg.nome)}</button></div><p class="sec" style="margin-top:6px" id="dcomo"></p>` : ''}
     ${mg && mg.membros.length > 1 && !lider ? `<p class="sec" style="margin-top:8px">👯 Você está no "${esc(mg.nome)}": o que ganhar ou perder no desafio divide com o time. Só o líder (${esc(Y.nome(mg.lider))}) desafia pelo grupo.</p>` : ''}

@@ -61,8 +61,10 @@ Y.view('perfil', (el) => {
     return sep + `<div class="row ${eq || eq2 ? 'on' : ''} ${tem ? '' : 'lock'}"><em>${t[0]}</em><div><b>${t[1]}${eq ? ' · equipado' : eq2 ? ' · 2º slot' : ''}</b><small>${t[5]}</small>${tem ? '' : `<small>${t[2] ? `🛍️ Na loja por ${fmt(t[2])}` : `🔒 ${t[3]}${p ? ` · <span class="num">${fmt(Math.min(p[0], p[1]))}/${fmt(p[1])}</span>` : ''}`}</small>`}</div>
     ${tem ? `<div style="display:flex;flex-direction:column;gap:6px">${eq ? '<span class="btn usando">✓ Usando</span>' : `<button class="btn press" data-eq="${k}">Usar</button>`}${rl && !eq && k !== 'realeza' ? `<button class="btn ${eq2 ? 'usando' : 'alt'} press" data-eq2="${k}">${eq2 ? '✓ Usando (2º)' : 'Usar no 2º'}</button>` : ''}</div>` : ''}</div>`; }).join('')}
   <div class="box" id="instbox">${Y.instalarHTML ? Y.instalarHTML() : ''}</div>
+  ${Y.nuvem && Y.nuvem.nick ? `<div class="box" style="display:flex;align-items:center;gap:10px"><em style="font-style:normal;font-size:28px">🔐</em><div style="flex:1"><b>Conta: ${Y.esc(Y.nuvem.nick)}</b><small style="display:block;color:var(--soft)">Salvo na nuvem. Entre com o mesmo apelido e PIN em qualquer aparelho.</small></div><button class="btn press" id="csair">Sair</button></div>` : ''}
 `;
   $$('[data-ac]', el).forEach((b) => (b.onclick = () => Y[b.dataset.ac]()));
+  const cs = el.querySelector('#csair'); if (cs) cs.onclick = () => Y.confirma({ tit: '🚪 Sair da conta?', html: '<p class="sec" style="margin:8px 0">Seu progresso fica salvo na nuvem. Pra voltar, é só entrar com o mesmo apelido e PIN.</p>', sim: 'Sair', nao: 'Ficar', cor: 'red' }).then((ok) => ok && Y.nuvem.sair());
   $$('[data-eq]', el).forEach((b) => (b.onclick = () => { S.titulo = b.dataset.eq; if (S.titulo2 === S.titulo) S.titulo2 = null; save(); toast(`🏆 Agora você é ${Y.TIT[S.titulo][0]} ${Y.TIT[S.titulo][1]}`); Y.render(); }));
   $$('[data-eq2]', el).forEach((b) => (b.onclick = () => { const k = b.dataset.eq2; S.titulo2 = S.titulo2 === k ? null : k; save(); Y.render(); }));
   

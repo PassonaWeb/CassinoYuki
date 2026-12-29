@@ -3,12 +3,14 @@
 const { $, $$, rnd, pick, shuffle, fmt, esc, S, save, toast, lerValor, EU } = Y;
 const H = 3600e3, MAX = 5;
 const bots = () => Object.keys(S.bots);
+const reais = () => Object.keys(Y.REAIS || {});
+const saldoR = (n) => (Y.REAIS[n] ? Y.REAIS[n].saldo : 0);
 const nm = Y.nome;
-const rank = () => [...bots().map((n) => [n, S.bots[n]]), [EU, S.saldo + S.cofre]].sort((a, b) => b[1] - a[1]);
+const rank = () => [...reais().map((n) => [n, saldoR(n) + (Y.REAIS[n].perfil.cofre || 0)]), [EU, S.saldo + S.cofre]].sort((a, b) => b[1] - a[1]);
 Y.rank = rank;
 // quem está online (na prévia é simulado e muda a cada 15 min)
-Y.online = (id) => { if (id === EU) return true; const b = Math.floor(Date.now() / 900e3); let h = 7; for (const c of id + b) h = (h * 31 + c.charCodeAt(0)) % 1000; return h < 600; };
-Y.visto = (id) => { let h = 3; for (const c of id) h = (h * 17 + c.charCodeAt(0)) % 97; return h % 2 ? `visto há ${(h % 50) + 3} min` : `visto há ${(h % 5) + 1} h`; };
+Y.online = (id) => (id === EU ? true : !!(Y.REAIS && Y.REAIS[id] && Y.REAIS[id].online));
+Y.visto = (id) => { const r = Y.REAIS && Y.REAIS[id]; if (!r) return ''; const m = Math.max(1, Math.round((Date.now() - new Date(r.visto)) / 60e3)); return m < 60 ? `visto há ${m} min` : m < 1440 ? `visto há ${Math.round(m / 60)} h` : `visto há ${Math.round(m / 1440)} d`; };
 const onTag = (id) => Y.online(id) ? '<span class="on-dot" title="online"></span>' : '';
 const quando = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h`; };
 const gid = (id) => S.grupos.find((g) => g.id === id);
@@ -112,20 +114,20 @@ agenda(rnd(20e3, 30e3));
 
 // ---------- pix ----------
 Y.jogo('pix', { em: '💸', nome: 'Fazer pix', tag: '', tela: () => ({
-  html: `<p class="lbl">Pra quem?</p><div class="pick">${bots().map((n) => `<button class="press" data-q="${n}">${Y.pfp(n, 46)}${n}</button>`).join('')}</div><p class="lbl">Valor</p><div class="betin"><input id="pv" class="num" inputmode="decimal" placeholder="Ex.: 500, 2k"></div><div class="res" style="margin-top:10px"></div><button class="go press" id="pgo">💸 Enviar pix</button>`,
-  boot: () => { let q = bots()[0]; const pa = () => $$('[data-q]', Y.sheetEl).forEach((b) => b.classList.toggle('on', b.dataset.q === q)); pa(); $$('[data-q]', Y.sheetEl).forEach((b) => (b.onclick = () => { q = b.dataset.q; pa(); }));
-    $('#pgo').onclick = () => { const v = lerValor($('#pv').value); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); S.bots[q] += v; Y.mexe(-v, { pessoal: true }); Y.res(`Pix de ${fmt(v)} enviado pra ${q}`, true); $('#pv').value = ''; }; } }) });
+  html: `<p class="lbl">Pra quem?</p><div class="pick">${reais().map((n) => `<button class="press" data-q="${n}">${Y.pfp(n, 46)}${n}</button>`).join('')}</div><p class="lbl">Valor</p><div class="betin"><input id="pv" class="num" inputmode="decimal" placeholder="Ex.: 500, 2k"></div><div class="res" style="margin-top:10px"></div><button class="go press" id="pgo">💸 Enviar pix</button>`,
+  boot: () => { let q = reais()[0]; const pa = () => $$('[data-q]', Y.sheetEl).forEach((b) => b.classList.toggle('on', b.dataset.q === q)); pa(); $$('[data-q]', Y.sheetEl).forEach((b) => (b.onclick = () => { q = b.dataset.q; pa(); }));
+    $('#pgo').onclick = async () => { const v = lerValor($('#pv').value); if (!q) return toast('Escolha pra quem'); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); $('#pgo').disabled = true; const ok = await Y.nuvem.pix(q, v); $('#pgo').disabled = false; if (!ok) return; Y.mexe(-v, { pessoal: true }); Y.res(`Pix de ${fmt(v)} enviado pra ${q}`, true); $('#pv').value = ''; }; } }) });
 
 // ---------- roubo ----------
 const chanceRoubo = () => Math.min(0.85, (S.flag.luva ? 0.65 : 0.4) + Y.tit('roubo') + (Y.ev('ladroes') ? 0.2 : 0));
 const pctRoubo = () => (Y.ev('ladroes') ? 0.2 : 0.1) + Y.tit('roubPct');
-Y.roubar = (q) => {
+Y.roubar = async (q) => {
   if (Y.ev('paz')) return toast('🕊️ Trégua: ninguém rouba ninguém agora');
   const w = S.roubo + H - Date.now(); if (w > 0) return toast(`🚓 Disfarça! Pode roubar de novo em ${Y.tempo(w)}`);
-  if (S.bots[q] < 100) return toast(`${q} tá liso, não vale a pena`);
+  if (saldoR(q) < 100) return toast(`${q} tá liso, não vale a pena`);
   S.roubo = Date.now(); delete S.flag.luva;
-  if (Math.random() < chanceRoubo()) { const v = Math.round(S.bots[q] * pctRoubo()); S.bots[q] -= v; S.st.roubos++; if (S.st.roubos >= 10) Y.ganhaTit('encrenqueiro'); if (S.st.roubos >= 50) Y.ganhaTit('reidocrime'); Y.mexe(v, { pessoal: true }); toast(`🦹 Roubou ${fmt(v)} de ${q}!`); if (v >= 5000) Y.chuva(18); }
-  else { const colete = !!S.flag.colete; delete S.flag.colete; const multa = colete ? 0 : Math.round(S.saldo * 0.1 * (1 - Y.tit('multa')) * (S.perm.colete ? 0.5 : 1)); S.bots[q] += multa; Y.mexe(-multa, { pessoal: true }); toast(`🚓 ${q} te pegou! Multa de ${fmt(multa)}`); }
+  if (Math.random() < chanceRoubo()) { let v = Math.round(saldoR(q) * pctRoubo()); const rr = await Y.nuvem.roubo(q, true, v); if (rr == null) { S.roubo = 0; return; } v = rr; S.st.roubos++; if (S.st.roubos >= 10) Y.ganhaTit('encrenqueiro'); if (S.st.roubos >= 50) Y.ganhaTit('reidocrime'); Y.mexe(v, { pessoal: true }); toast(`🦹 Roubou ${fmt(v)} de ${q}!`); if (v >= 5000) Y.chuva(18); }
+  else { const colete = !!S.flag.colete; delete S.flag.colete; const multa = colete ? 0 : Math.round(S.saldo * 0.1 * (1 - Y.tit('multa')) * (S.perm.colete ? 0.5 : 1)); if (multa > 0) await Y.nuvem.roubo(q, false, multa); Y.mexe(-multa, { pessoal: true }); toast(`🚓 ${q} te pegou! Multa de ${fmt(multa)}`); }
   Y.render();
 };
 
@@ -149,11 +151,14 @@ Y.view('social', (el) => {
     return `<div class="gcard"><div class="gh"><b>${esc(g.nome)}</b><span class="pill">${g.membros.length}/${MAX}</span></div>${membrosHTML(g)}<button class="btn ${p || cheio || mg ? 'wait' : ''} press" data-ped="${g.id}" style="width:100%;margin-top:6px" ${p || cheio ? 'disabled' : ''}>${p ? '⏳ Pedido enviado' : cheio ? 'Lotado' : mg ? 'Pedir pra entrar (saia do seu antes)' : '🙋 Pedir pra entrar'}</button></div>`; }).join('') : '<p class="sec">Nenhum outro grupo ainda.</p>'}
   <h2>Pix</h2><button class="row press" data-g="pix"><em>💸</em><div><b>Mandar Yukoins</b><small>Pra qualquer jogador</small></div><span>›</span></button>
   <h2>Roubar</h2><p class="sec">${Y.ev('paz') ? '🕊️ Trégua agora: ninguém rouba.' : `Chance <b class="num">${Math.round(chanceRoubo() * 100)}%</b> · leva <b>${Math.round(pctRoubo() * 100)}%</b> do saldo · se der ruim, multa de ${Math.round(10 * (1 - Y.tit('multa')))}% do seu · ${w > 0 ? `⏳ volta em ${Y.tempo(w)}` : '✅ pronto'}`}</p>
-  ${[...bots()].sort((a, b) => S.bots[b] - S.bots[a]).map((n) => `<div class="row">${Y.pfp(n, 46)}<div><b>${n} ${onTag(n)}</b><small class="num">🪙 ${fmt(S.bots[n])}</small></div><button class="btn press" data-rb="${n}" ${w > 0 || Y.ev('paz') ? 'disabled' : ''}>🦹 Roubar</button></div>`).join('')}
+  ${[...reais()].sort((a, b) => saldoR(b) - saldoR(a)).map((n) => `<div class="row">${Y.pfp(n, 46)}<div><b>${esc(n)} ${onTag(n)}</b><small class="num">🪙 ${fmt(saldoR(n))}</small></div><button class="btn press" data-rb="${n}" ${w > 0 || Y.ev('paz') ? 'disabled' : ''}>🦹 Roubar</button></div>`).join('')}
   <h2>Ranking</h2>${r.map(([n, v], i) => `<div class="row ${n === EU ? 'on' : ''}"><em style="width:34px;text-align:center">${['🥇', '🥈', '🥉'][i] || `<small class="num" style="font-size:18px">${i + 1}º</small>`}</em>${Y.pfp(n, 42)}<div><b>${esc(nm(n))} ${onTag(n)}</b><small class="num">🪙 ${fmt(v)} · ${Y.online(n) ? '<span style="color:var(--green)">online agora</span>' : Y.visto(n)}</small></div></div>`).join('')}`;
-  if (!bots().length) { // ainda sem outros jogadores: some pix e roubo e aparece o aviso
+  { // grupos entre pessoas de verdade ainda não estão no servidor: esconde por enquanto
+    const hs = $$('h2', el), ini = hs.find((h) => h.textContent.trim() === 'Grupos'), fim = hs.find((h) => h.textContent.includes('Pix'));
+    if (ini && fim) { let n = ini; while (n && n !== fim) { n.style.display = 'none'; n = n.nextElementSibling; } } }
+  if (!reais().length) { // ainda sem outros jogadores: some pix e roubo e aparece o aviso
     const hs = $$('h2', el), ini = hs.find((h) => h.textContent.includes('Pix')), fim = hs.find((h) => h.textContent.includes('Ranking'));
-    if (ini && fim) { let n = ini; while (n && n !== fim) { const nx = n.nextElementSibling; n.remove(); n = nx; } fim.insertAdjacentHTML('beforebegin', '<div class="box vazio"><em>🫂</em><b>Por enquanto só tem você aqui</b><small>Quando seus amigos instalarem o app, eles aparecem no ranking e dá pra desafiar, roubar, mandar pix e montar grupo.</small></div>'); } }
+    if (ini && fim) { let n = ini; while (n && n !== fim) { const nx = n.nextElementSibling; n.remove(); n = nx; } fim.insertAdjacentHTML('beforebegin', '<div class="box vazio"><em>🫂</em><b>Por enquanto só tem você aqui</b><small>Manda o link pros seus amigos! Quem criar conta aparece no ranking e dá pra roubar e mandar pix.</small></div>'); } }
   ligaAcoes(el);
   $$('[data-conv]', el).forEach((b) => (b.onclick = () => Y.convidar(b.dataset.conv)));
   $$('[data-ped]', el).forEach((b) => (b.onclick = () => Y.pedirEntrar(gid(b.dataset.ped))));
