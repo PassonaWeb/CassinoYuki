@@ -71,14 +71,14 @@ ap('minas', '💣', 'Campo minado', 'até 50×', () => { let nb = 3, st = null;
       $$('[data-nb]', sh()).forEach((c) => (c.onclick = () => { if (st) return toast('Termine a rodada primeiro'); nb = +c.dataset.nb; pb(); }));
       const m = () => multi(st.b.length, st.ab.length);
       go.onclick = () => {
-        if (st) { if (!st.ab.length) return toast('Abra pelo menos uma casa'); const mm = m(); if (mm >= 10) Y.ganhaTit('desarmador'); S.saldo += st.v; const l = st.v + Y.fim(Math.round(st.v * mm) - st.v, 'minas', st.v, 'minas'); Y.res(`Sacou ${x(mm.toFixed(2))}× · +${fmt(l)} 💰`, true); st.b.forEach((i) => { if (!st.ab.includes(i)) cs[i].textContent = '💣'; }); st = null; go.textContent = '💣 Começar'; return; }
-        const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true }); const b = []; while (b.length < nb) { const i = rnd(0, 24); if (!b.includes(i)) b.push(i); }
+        if (st) { if (!st.ab.length) return toast('Abra pelo menos uma casa'); const mm = m(); if (mm >= 10) Y.ganhaTit('desarmador'); Y.devolve(st.v); const l = st.v + Y.fim(Math.round(st.v * mm) - st.v, 'minas', st.v, 'minas'); Y.res(`Sacou ${x(mm.toFixed(2))}× · +${fmt(l)} 💰`, true); st.b.forEach((i) => { if (!st.ab.includes(i)) cs[i].textContent = '💣'; }); st = null; go.textContent = '💣 Começar'; return; }
+        const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); const b = []; while (b.length < nb) { const i = rnd(0, 24); if (!b.includes(i)) b.push(i); }
         st = { v, b, ab: [] }; cs.forEach((c) => { c.className = 'press'; c.textContent = '❔'; }); Y.res(`Cuidado com as ${nb} bombas!`, null); go.textContent = 'Sacar';
       };
       cs.forEach((c) => (c.onclick = () => { if (!st) return toast('Aperte Começar primeiro'); const i = +c.dataset.m; if (st.ab.includes(i)) return;
-        if (st.b.includes(i)) { if (Math.random() < Y.sorte()) { const livre = [...Array(25).keys()].find((k) => !st.b.includes(k) && !st.ab.includes(k)); st.b = st.b.map((z) => (z === i ? livre : z)); } else { c.className = 'b'; c.textContent = '💥'; st.b.forEach((z) => { if (z !== i) cs[z].textContent = '💣'; }); S.saldo += st.v; Y.fim(-st.v, 'minas', st.v); Y.res(`Bomba! -${fmt(st.v)}`, false); st = null; go.textContent = '💣 Começar'; return; } }
+        if (st.b.includes(i)) { if (Math.random() < Y.sorte()) { const livre = [...Array(25).keys()].find((k) => !st.b.includes(k) && !st.ab.includes(k)); st.b = st.b.map((z) => (z === i ? livre : z)); } else { c.className = 'b'; c.textContent = '💥'; st.b.forEach((z) => { if (z !== i) cs[z].textContent = '💣'; }); Y.devolve(st.v); Y.fim(-st.v, 'minas', st.v); Y.res(`Bomba! -${fmt(st.v)}`, false); st = null; go.textContent = '💣 Começar'; return; } }
         st.ab.push(i); c.className = 's'; c.textContent = '💎'; c.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' }); Y.res(`${x(m().toFixed(2))}× · ${fmt(st.v * m())} no bolso`, null); go.textContent = `Sacar ${fmt(st.v * m())}`; }));
-      Y.ao.fecha = () => { if (st) { Y.mexe(st.v, { pessoal: true }); } }; } }; });
+      Y.ao.fecha = () => { if (st) { Y.mexe(st.v, { pessoal: true, devolve: true }); } }; } }; });
 
 // ---------- foguete ----------
 // ---------- foguete (crash) ----------
@@ -128,13 +128,13 @@ ap('foguete', '🚀', 'Foguete', 'até 100×', () => { let alvo = 0;
 ap('mm', '↕️', 'Maior ou menor', 'até 50×', () => ({
   html: Y.chances([['Com um 2: maior', '92%'], ['Com um 6: maior', '58%'], ['Com um 7', '50% cada lado'], ['Cada acerto', '× 0,95 ÷ chance (até 50×)']]) + `<div class="stage"><div id="mmc">${Y.cartaHTML(null, true, 'big')}</div></div><div class="res"></div>${Y.apostaBox()}<div class="two"><button class="go press" id="maior">⬆️ Maior</button><button class="go press" id="menor">⬇️ Menor</button></div><button class="go alt press" id="mmgo">🃏 Começar</button>`,
   boot: () => { let st = null; const mostra = (c) => { $('#mmc').innerHTML = Y.cartaHTML(c, false, 'big'); flip($('#mmc .card')); };
-    $('#mmgo').onclick = () => { if (st && st.m > 1) { S.saldo += st.v; const l = st.v + Y.fim(Math.round(st.v * st.m) - st.v, 'maiormenor', st.v, 'cartas'); Y.res(`Sacou ${x(st.m.toFixed(2))}× · +${fmt(l)} 💰`, true); st = null; $('#mmgo').textContent = '🃏 Começar'; return; } if (st) return toast('Acerte pelo menos uma antes de sacar');
-      const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true }); st = { v, b: Y.baralho(), m: 1 }; st.c = st.b.pop(); mostra(st.c); Y.res('A próxima é maior ou menor?', null); $('#mmgo').textContent = 'Sacar'; };
+    $('#mmgo').onclick = () => { if (st && st.m > 1) { Y.devolve(st.v); const l = st.v + Y.fim(Math.round(st.v * st.m) - st.v, 'maiormenor', st.v, 'cartas'); Y.res(`Sacou ${x(st.m.toFixed(2))}× · +${fmt(l)} 💰`, true); st = null; $('#mmgo').textContent = '🃏 Começar'; return; } if (st) return toast('Acerte pelo menos uma antes de sacar');
+      const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); st = { v, b: Y.baralho(), m: 1 }; st.c = st.b.pop(); mostra(st.c); Y.res('A próxima é maior ou menor?', null); $('#mmgo').textContent = 'Sacar'; };
     const joga = (maior) => { if (!st) return toast('Aperte Começar primeiro'); const a = st.c.v, p = maior ? (13 - a) / 12 : (a - 1) / 12; let nv = st.b.pop(); if (nv.v !== a && !(maior ? nv.v > a : nv.v < a) && Math.random() < Y.sorte()) nv = st.b.pop(); mostra(nv); st.c = nv;
       if (nv.v === a) return Y.res('Empate! Passa 🤝', null);
       if (maior ? nv.v > a : nv.v < a) { st.m = Math.min(50, st.m * (0.95 / Math.max(p, 0.08))); if (st.m >= 8) Y.ganhaTit('cartas'); Y.res(`Acertou! ${x(st.m.toFixed(2))}× · ${fmt(st.v * st.m)}`, true); $('#mmgo').textContent = `Sacar ${fmt(st.v * st.m)}`; }
-      else { S.saldo += st.v; Y.fim(-st.v, 'maiormenor', st.v); Y.res(`Errou! -${fmt(st.v)}`, false); st = null; $('#mmgo').textContent = '🃏 Começar'; } };
-    $('#maior').onclick = () => joga(true); $('#menor').onclick = () => joga(false); Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true }); }; },
+      else { Y.devolve(st.v); Y.fim(-st.v, 'maiormenor', st.v); Y.res(`Errou! -${fmt(st.v)}`, false); st = null; $('#mmgo').textContent = '🃏 Começar'; } };
+    $('#maior').onclick = () => joga(true); $('#menor').onclick = () => joga(false); Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true, devolve: true }); }; },
 }));
 
 // ---------- pôquer (5 cartas, uma troca) ----------
@@ -147,13 +147,13 @@ ap('poker', '♠️', 'Pôquer', '2×', () => ({
   html: Y.chances([['🎉 Mão mais forte que a da Yuki', '~50% → paga 2×'], ['🤝 Empate', 'devolve'], ['🃏 Dica', 'troque as cartas soltas']]) + `<p class="who2">🎀 Yuki</p><div class="hand" id="py"></div><p class="who2" id="pyn"></p><p class="who2">Você · toque nas cartas pra trocar</p><div class="hand" id="pm"></div><p class="who2" id="pmn"></p><div class="res"></div>${Y.apostaBox()}<button class="go press" id="pgo">♠️ Dar as cartas</button>`,
   boot: () => { let st = null; const pinta = (rev) => { $('#py').innerHTML = (st ? st.y : Array(5).fill(null)).map((c) => Y.cartaHTML(c, !rev)).join(''); $('#pm').innerHTML = (st ? st.m : Array(5).fill(null)).map((c, i) => (st ? Y.cartaHTML(c, false, st.sel.includes(i) ? 'sel press' : 'press') : Y.cartaHTML(null, true))).join(''); $$('#pm .card', sh()).forEach((el, i) => (el.onclick = () => { if (!st || st.fase !== 'troca') return; st.sel = st.sel.includes(i) ? st.sel.filter((z) => z !== i) : [...st.sel, i]; pinta(); })); $('#pmn').textContent = st ? avalia(st.m).nome : ''; $('#pyn').textContent = rev && st ? avalia(st.y).nome : ''; }; pinta();
     $('#pgo').onclick = () => {
-      if (!st) { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true }); const b = Y.baralho(); st = { v, b, m: b.splice(0, 5), y: b.splice(0, 5), sel: [], fase: 'troca' }; pinta(); Y.res('Escolha as cartas pra trocar (ou nenhuma)', null); $('#pgo').textContent = '🔄 Trocar e mostrar'; return; }
+      if (!st) { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); const b = Y.baralho(); st = { v, b, m: b.splice(0, 5), y: b.splice(0, 5), sel: [], fase: 'troca' }; pinta(); Y.res('Escolha as cartas pra trocar (ou nenhuma)', null); $('#pgo').textContent = '🔄 Trocar e mostrar'; return; }
       st.sel.forEach((i) => (st.m[i] = st.b.pop())); const ay = avalia(st.y); const ficar = ay.tipo >= 1 ? st.y.map((c, i) => (st.y.filter((d) => d.v === c.v).length > 1 ? -1 : i)).filter((i) => i >= 0) : [0, 1, 2]; ficar.forEach((i) => (st.y[i] = st.b.pop()));
       let am = avalia(st.m); if (compara(am, avalia(st.y)) < 0 && Math.random() < Y.sorte()) { st.y = st.b.splice(0, 5); }
-      am = avalia(st.m); const c = compara(am, avalia(st.y)); st.sel = []; st.fase = 'fim'; pinta(true); S.saldo += st.v; const l = Y.fim(c > 0 ? st.v : c < 0 ? -st.v : 0, 'poker', st.v, 'cartas');
+      am = avalia(st.m); const c = compara(am, avalia(st.y)); st.sel = []; st.fase = 'fim'; pinta(true); Y.devolve(st.v); const l = Y.fim(c > 0 ? st.v : c < 0 ? -st.v : 0, 'poker', st.v, 'cartas');
       Y.res(c > 0 ? `${am.nome} vence! +${fmt(l)} ♠️` : c < 0 ? `A Yuki venceu com ${avalia(st.y).nome} 😈` : 'Empate! Devolvido', c > 0 ? true : c < 0 ? false : null); st = null; $('#pgo').textContent = '♠️ Dar as cartas de novo'; };
     Y.ao.itens = { carta: () => { if (!st || !st.jog) return toast('🃏 Use a carta durante uma mão'); $('#carta').click(); } };
-    Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true }); }; },
+    Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true, devolve: true }); }; },
 }));
 
 // ---------- blackjack ----------
@@ -164,15 +164,15 @@ ap('blackjack', '🂡', 'Blackjack', '2× · BJ 2,5×', () => ({
   boot: () => { let st = null; const pinta = (rev) => { $('#bjy').innerHTML = st ? st.y.map((c, i) => Y.cartaHTML(c, i === 1 && !rev)).join('') : Y.cartaHTML(null, true) + Y.cartaHTML(null, true); $('#bjm').innerHTML = st ? st.m.map((c) => Y.cartaHTML(c)).join('') : Y.cartaHTML(null, true) + Y.cartaHTML(null, true); $('#bm').textContent = st ? `(${pts(st.m)})` : ''; $('#by').textContent = st && rev ? `(${pts(st.y)})` : ''; $('#carta').hidden = !(st && st.jog && Y.tem('carta')); }; pinta();
     const acaba = () => { st.jog = false; while (pts(st.y) < 17) st.y.push(st.b.pop()); let m = pts(st.m), y = pts(st.y);
       if (m <= 21 && (y > 21 || m > y) === false && m !== y && Math.random() < Y.sorte()) { st.y = [st.b.pop(), st.b.pop()]; while (pts(st.y) < 17) st.y.push(st.b.pop()); y = pts(st.y); }
-      pinta(true); const bj = m === 21 && st.m.length === 2; const r = m > 21 ? -1 : y > 21 || m > y ? 1 : m === y ? 0 : -1; S.saldo += st.v;
+      pinta(true); const bj = m === 21 && st.m.length === 2; const r = m > 21 ? -1 : y > 21 || m > y ? 1 : m === y ? 0 : -1; Y.devolve(st.v);
       const l = Y.fim(r > 0 ? Math.round(st.v * (bj ? 1.5 : 1)) : r * st.v, 'blackjack', st.v, 'cartas'); Y.res(r > 0 ? `${bj ? 'BLACKJACK! ' : ''}Você ganhou +${fmt(l)}` : r < 0 ? (m > 21 ? `Estourou (${m}) 💥` : `A Yuki fez ${y} 😈`) : 'Empate! Devolvido', r > 0 ? true : r < 0 ? false : null); st = null; $('#bjgo').hidden = false; };
-    $('#bjgo').onclick = () => { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true }); const b = Y.baralho(); st = { v, b, m: [b.pop(), b.pop()], y: [b.pop(), b.pop()], jog: true }; $('#bjgo').hidden = true; Y.res('Pedir ou parar?', null); pinta(); if (pts(st.m) === 21) acaba(); };
+    $('#bjgo').onclick = () => { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); const b = Y.baralho(); st = { v, b, m: [b.pop(), b.pop()], y: [b.pop(), b.pop()], jog: true }; $('#bjgo').hidden = true; Y.res('Pedir ou parar?', null); pinta(); if (pts(st.m) === 21) acaba(); };
     $('#pedir').onclick = () => { if (!st || !st.jog) return toast('Aperte Dar as cartas'); st.m.push(st.b.pop()); pinta(); flip($('#bjm .card:last-child')); if (pts(st.m) >= 21) acaba(); };
     $('#parar').onclick = () => { if (!st || !st.jog) return toast('Aperte Dar as cartas'); acaba(); };
-    $('#dobrar').onclick = () => { if (!st || !st.jog) return toast('Aperte Dar as cartas'); if (st.m.length > 2) return toast('Só dá pra dobrar com 2 cartas'); if (S.saldo < st.v) return toast('💸 Sem saldo pra dobrar'); Y.mexe(-st.v, { pessoal: true }); st.v *= 2; st.m.push(st.b.pop()); pinta(); acaba(); };
+    $('#dobrar').onclick = () => { if (!st || !st.jog) return toast('Aperte Dar as cartas'); if (st.m.length > 2) return toast('Só dá pra dobrar com 2 cartas'); if (S.saldo < st.v) return toast('💸 Sem saldo pra dobrar'); Y.mexe(-st.v, { pessoal: true, stake: true }); st.v *= 2; st.m.push(st.b.pop()); pinta(); acaba(); };
     $('#carta').onclick = () => { if (!st || !Y.tem('carta')) return; Y.gasta('carta'); const velha = st.m.pop(); st.m.push(st.b.pop()); pinta(); flip($('#bjm .card:last-child')); toast(`🃏 Trocou ${velha.t}${velha.n}`); if (pts(st.m) >= 21) acaba(); };
     Y.ao.itens = { carta: () => { if (!st || !st.jog) return toast('🃏 Use a carta durante uma mão'); $('#carta').click(); } };
-    Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true }); }; },
+    Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true, devolve: true }); }; },
 }));
 
 // ---------- jogo da velha contra a Yuki ----------
@@ -183,12 +183,12 @@ ap('velha', '⭕', 'Jogo da velha', '2×', () => ({
     const pinta = (lin) => { const t = st ? st.t : Array(9).fill(''); $('#vt').innerHTML = t.map((c, i) => `<button class="press ${c === 'X' ? 'mx' : c === 'O' ? 'mo' : ''} ${lin && lin.includes(i) ? 'w' : ''}" data-c="${i}" ${!st || c || st.vez ? 'disabled' : ''}>${c === 'X' ? '✕' : c === 'O' ? '○' : ''}</button>`).join('');
       $$('[data-c]', sh()).forEach((b) => (b.onclick = () => joga(+b.dataset.c))); };
     const fimJ = (r, lin) => { pinta(lin); const v = st.v; st = null; $('#vgo').hidden = false;
-      if (r === 0) { Y.mexe(v, { pessoal: true }); Y.rodada(false); Y.res('Deu velha! Devolvido 🤝', null); } else { S.saldo += v; const l = Y.fim(r > 0 ? v : -v, 'velha', v); Y.res(r > 0 ? `Três em linha! +${fmt(l)} 🎉` : 'A Yuki fez a linha 😼', r > 0); } };
+      if (r === 0) { Y.mexe(v, { pessoal: true, devolve: true }); Y.rodada(false); Y.res('Deu velha! Devolvido 🤝', null); } else { Y.devolve(v); const l = Y.fim(r > 0 ? v : -v, 'velha', v); Y.res(r > 0 ? `Três em linha! +${fmt(l)} 🎉` : 'A Yuki fez a linha 😼', r > 0); } };
     const confere = () => { const g = ganha(st.t, 'X') || ganha(st.t, 'O'); if (g) { fimJ(st.t[g[0]] === 'X' ? 1 : -1, g); return true; } if (st.t.every(Boolean)) { fimJ(0); return true; } return false; };
     const yuki = () => { st.vez = 1; pinta(); setTimeout(() => { if (!st) return; const t = st.t, livres = t.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0), tenta = (p) => livres.find((i) => { t[i] = p; const g = ganha(t, p); t[i] = ''; return g; });
       let j = tenta('O'); if (j == null && Math.random() < 0.75) j = tenta('X'); if (j == null && !t[4] && Math.random() < 0.6) j = 4; if (j == null) j = pick(livres); t[j] = 'O'; st.vez = 0; if (!confere()) pinta(); }, 650); };
     const joga = (i) => { if (!st || st.vez || st.t[i]) return; st.t[i] = 'X'; if (!confere()) yuki(); };
-    $('#vgo').onclick = () => { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true }); st = { v, t: Array(9).fill(''), vez: 0 }; $('#vgo').hidden = true; Y.res(Math.random() < 0.5 ? 'Você começa!' : 'A Yuki começa!', null); if ($('.res', sh()).textContent.includes('Yuki')) yuki(); else pinta(); };
-    pinta(); Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true }); }; },
+    $('#vgo').onclick = () => { const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); st = { v, t: Array(9).fill(''), vez: 0 }; $('#vgo').hidden = true; Y.res(Math.random() < 0.5 ? 'Você começa!' : 'A Yuki começa!', null); if ($('.res', sh()).textContent.includes('Yuki')) yuki(); else pinta(); };
+    pinta(); Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true, devolve: true }); }; },
 }));
 }

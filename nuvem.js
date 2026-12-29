@@ -8,7 +8,9 @@ let conta = null; try { conta = JSON.parse(localStorage.getItem(TK) || 'null'); 
 Y.REAIS = {};
 
 const rpc = async (f, b) => {
-  const r = await fetch(API + f, { method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) });
+  let r; try { r = await fetch(API + f, { method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }); }
+  catch (e) { Y.ficaOff && Y.ficaOff(true); throw e; }
+  Y.ficaOff && Y.ficaOff(false);
   if (!r.ok) throw new Error('rede ' + r.status);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 };
@@ -44,7 +46,7 @@ const telaConta = () => {
     // monta o save deste aparelho com o que veio da nuvem
     const tem = r.estado && Object.keys(r.estado).length;
     const st = tem ? r.estado : Y.novo();
-    st.saldo = r.saldo; st.perfil = Object.assign({ av: '😎', foto: null }, st.perfil || {}, tem ? {} : { nome: r.nick });
+    st.saldo = r.saldo; st.cofre = r.cofre != null ? r.cofre : (st.cofre || 0); st._ev = []; st.perfil = Object.assign({ av: '😎', foto: null }, st.perfil || {}, tem ? {} : { nome: r.nick });
     try { localStorage.setItem(SAVE, JSON.stringify(st)); localStorage.setItem(TK, JSON.stringify({ nick: r.nick, token: r.token })); } catch (e) {}
     location.reload();
   };
@@ -56,27 +58,36 @@ else {
   if (S.perfil.nome === 'Você') S.perfil.nome = conta.nick;
 
   // ---------- subir o save ----------
-  let sujo = true, subindo = null, tSobe;
+  let sujo = true, subindo = null, tSobe; const INICIO = Date.now();
   const perfilPub = () => ({ nome: S.perfil.nome, av: S.perfil.av, foto: S.perfil.foto || null, borda: S.perfil.borda || 'vermelho', titulo: S.titulo, cofre: S.cofre || 0 });
+  const efeito = (l) => l.reduce((a, e) => { const v = Number(e.v) || 0; if (e.k === 'stake' || e.k === 'gasto' || e.k === 'cofre') return a - v; if (e.k === 'fim') return a + (Number(e.l) || 0); return a + v; }, 0);
+  const efCofre = (l) => l.reduce((a, e) => a + (e.k === 'cofre' ? Number(e.v) || 0 : 0), 0);
   const sobe = async () => {
     if (subindo) return subindo;
+    if (Y.offline && Y.offline === true && !navigator.onLine) return;
     subindo = (async () => {
-      sujo = false; const enviado = S.saldo;
+      sujo = false; S._ev = S._ev || []; const envio = S._ev.splice(0);
       try {
-        const r = await rpc('cy_salvar', { p_token: conta.token, p_saldo: enviado, p_estado: JSON.parse(JSON.stringify(S)), p_perfil: perfilPub() });
+        const est = JSON.parse(JSON.stringify(S)); delete est._ev;
+        const r = await rpc('cy_sync', { p_token: conta.token, p_eventos: envio, p_estado: est, p_perfil: perfilPub() });
         if (r && r.erro === 'sessao') return sairLocal('Sua sessão expirou, entre de novo');
+        if (!r || !r.ok) { S._ev.unshift(...envio); sujo = true; return; }
+        // o saldo que vale é o do servidor (+ o que aconteceu enquanto a resposta vinha)
+        const antes = S.saldo;
+        S.saldo = Math.max(0, Number(r.saldo) + efeito(S._ev)); S.cofre = Math.max(0, Number(r.cofre) + efCofre(S._ev));
+        if (r.recusados > 0) toast('⚠️ O servidor não aceitou ' + r.recusados + (r.recusados > 1 ? ' registros' : ' registro') + ' de saldo');
         const ch = (r && r.chegou) || [];
-        if (ch.length) {
-          const soma = ch.reduce((a, m) => a + Number(m.valor), 0); S.saldo = Math.max(0, S.saldo + soma);
-          ch.forEach((m) => {
-            const v = Math.abs(Number(m.valor));
-            if (m.tipo === 'pix') Y.notifica({ tipo: 'info', cor: 'loja', de: m.de, tit: `💸 ${m.de} te mandou um pix!`, txt: `+${fmt(v)} Yukoins${m.msg ? ' · ' + m.msg : ''}` });
-            else if (m.tipo === 'roubado') Y.notifica({ tipo: 'info', cor: 'rr', de: m.de, tit: `🦹 ${m.de} te roubou!`, txt: `Levou ${fmt(v)} Yukoins. Guarda no cofre da próxima 😿` });
-            else if (m.tipo === 'multa') Y.notifica({ tipo: 'info', cor: 'pronto', de: m.de, tit: `🚓 ${m.de} tentou te roubar e se deu mal`, txt: `Você ganhou a multa: +${fmt(v)} Yukoins` });
-          });
-          save(); Y.render();
-        }
-      } catch (e) { sujo = true; }
+        ch.forEach((m) => {
+          const v = Math.abs(Number(m.valor));
+          if (m.tipo === 'pix') Y.notifica({ tipo: 'info', cor: 'loja', de: m.de, tit: `💸 ${m.de} te mandou um pix!`, txt: `+${fmt(v)} Yukoins${m.msg ? ' · ' + m.msg : ''}` });
+          else if (m.tipo === 'roubado') Y.notifica({ tipo: 'info', cor: 'rr', de: m.de, tit: `🦹 ${m.de} te roubou!`, txt: `Levou ${fmt(v)} Yukoins. Guarda no cofre da próxima 😿` });
+          else if (m.tipo === 'multa') Y.notifica({ tipo: 'info', cor: 'pronto', de: m.de, tit: `🚓 ${m.de} tentou te roubar e se deu mal`, txt: `Você ganhou a multa: +${fmt(v)} Yukoins` });
+        });
+        const soma = ch.reduce((a, m) => a + Number(m.valor), 0);
+        if (soma && Date.now() - INICIO < 15000) toast(soma >= 0 ? `💸 Enquanto você tava fora: +${fmt(soma)} Yukoins` : `🦹 Enquanto você tava fora, saíram ${fmt(-soma)} Yukoins`);
+        localStorage.setItem(SAVE, JSON.stringify(S));
+        if (S.saldo !== antes) { Y.pinta && Y.pinta(S.saldo - antes); Y.render(); }
+      } catch (e) { S._ev.unshift(...envio); sujo = true; }
     })();
     try { await subindo; } finally { subindo = null; }
   };
@@ -101,9 +112,17 @@ else {
   Y.nuvem.pix = async (para, v) => {
     try { save(); await sobe(); const r = await rpc('cy_pix', { p_token: conta.token, p_para: para, p_valor: v }); if (!r || r.erro) { toast(ERRO[r && r.erro] || 'Não deu'); return false; } puxa(); return true; } catch (e) { semRede(); return false; }
   };
-  Y.nuvem.roubo = async (alvo, ganhou, v) => {
-    try { await sobe(); const r = await rpc('cy_roubo', { p_token: conta.token, p_alvo: alvo, p_ganhou: ganhou, p_valor: v }); if (!r || r.erro) { toast(ERRO[r && r.erro] || 'Não deu'); return null; } puxa(); return Number(r.valor); } catch (e) { semRede(); return null; }
+  Y.nuvem.roubar = async (alvo, chance, pct, multa) => {
+    try { await sobe(); const r = await rpc('cy_roubar', { p_token: conta.token, p_alvo: alvo, p_chance: chance, p_pct: pct, p_multa: multa });
+      if (!r || r.erro) { toast({ espera: '🚓 Disfarça! Espera 1 h entre roubos', liso: `${alvo} tá liso, não vale a pena`, alvo: 'Jogador não encontrado' }[r && r.erro] || '📡 Não deu'); return null; }
+      await sobe(); puxa(); return r; } catch (e) { semRede(); return null; }
   };
+
+  // ---------- usado pelos desafios ----------
+  Y.nuvem.call = (f, b) => rpc(f, Object.assign({ p_token: conta.token }, b || {}));
+  Y.nuvem.sobe = () => { save(); return sobe(); };
+  Y.nuvem.beacon = (f, b) => { try { fetch(API + f, { method: 'POST', keepalive: true, headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_token: conta.token }, b || {})) }); } catch (e) {} };
+  Y.nuvem.sairJa = (id) => { try { fetch(API + 'cy_sair_duelo', { method: 'POST', keepalive: true, headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: conta.token, p_id: id }) }); } catch (e) {} };
 
   // ---------- sair ----------
   const sairLocal = (msg) => { try { localStorage.removeItem(TK); localStorage.removeItem(SAVE); } catch (e) {} location.reload(); };

@@ -104,11 +104,11 @@ const tick = () => {
   if (h === 19 && m >= 30 && m < 50) av('19:30', () => Y.notifica({ tipo: 'info', cor: 'lot', de: 'Yuki', tit: '🎫 Loteria em 30 min!', txt: `Pote de ${fmt(I.pote)}. Ainda dá pra comprar bilhete` }));
   if (h === 19 && m >= 50 && m < 59) av('19:50', () => Y.notifica({ tipo: 'info', cor: 'lot', de: 'Yuki', tit: '🎫 Loteria em 10 min!', txt: 'Última chance de comprar bilhete' }));
   if (h === 19 && m === 59) av('sorteio', () => Y.sorteio(60 - d.getSeconds()));
-  if (m === 30 && (!Y.rr || Y.rr.k !== rrChave()) && !evt.classList.contains('on')) { const k = rrChave(); if (!S.avisos['rr' + k]) { S.avisos['rr' + k] = 1; save(); rrAbrir(false); } }
-  if (Y.rr && !Y.rr.rodou && Date.now() > Y.rr.fecha && !evt.classList.contains('on')) rrJogar();
+  if (Y.nuvem && Y.nuvem.call) { /* roleta e mega pote vêm do servidor */ } else if (m === 30 && (!Y.rr || Y.rr.k !== rrChave()) && !evt.classList.contains('on')) { const k = rrChave(); if (!S.avisos['rr' + k]) { S.avisos['rr' + k] = 1; save(); rrAbrir(false); } }
+  if (!(Y.nuvem && Y.nuvem.call) && Y.rr && !Y.rr.rodou && Date.now() > Y.rr.fecha && !evt.classList.contains('on')) rrJogar();
   // mega pote: alguns dias, até 3h antes do sorteio
   const rM = semente('mega' + dia), megaHoje = rM() < 0.4, megaMin = 17 * 60 + Math.floor(rM() * 150);
-  if (megaHoje && h * 60 + m >= megaMin && h < 20 && !Y.mega()) Y.soltaMega();
+  if (!(Y.nuvem && Y.nuvem.call) && megaHoje && h * 60 + m >= megaMin && h < 20 && !Y.mega()) Y.soltaMega();
   // loja nova, recompensas prontas, eventos
   av('loja' + h, () => { if (S.avisos.lojaInit) Y.notifica({ tipo: 'info', cor: 'loja', tit: '🛍️ A loja atualizou!', txt: 'Itens novos no estoque. Corre que acaba!' }); S.avisos.lojaInit = 1; });
   [['trab', '💼 Hora de trabalhar!', 'O trabalhar já está liberado'], ['daily', '🎁 Daily liberado!', 'Seu presente diário está esperando'], ['semanal', '📅 Semanal liberado!', 'Pega o prêmio da semana']].forEach(([k, t, x]) => { if (Y.espera[k]() <= 0) av(k + (S[k] || 0), () => Y.notifica({ tipo: 'info', cor: 'pronto', tit: t, txt: x })); });
@@ -118,6 +118,92 @@ const tick = () => {
   // limpa avisos velhos
   const ks = Object.keys(S.avisos); if (ks.length > 60) { ks.slice(0, ks.length - 30).forEach((k) => delete S.avisos[k]); save(); }
 };
+// ================== loteria e roleta russa iguais pra todo mundo (servidor) ==================
+if (Y.nuvem && Y.nuvem.call) {
+  const call = Y.nuvem.call, euN = Y.nuvem.nick, id = (n) => (n === euN ? EU : n);
+  let L = null;
+  const espelha = () => { if (!L) return; S.loteria = { dia: hoje(), bil: L.eu, comp: L.comprei }; };
+  Y.lotPuxa = async () => { try { const r = await call('cy_lot_info', {}); if (r && !r.erro) { const tinha = L && L.mega; L = r; espelha(); if (r.mega && !tinha && !r.sorteado && !S.avisos['mega' + r.dia]) { S.avisos['mega' + r.dia] = 1; Y.notifica({ tipo: 'info', cor: 'lot', de: 'Yuki', tit: '💰 MEGA POTE na loteria!', txt: `A Yuki entrou com 50 bilhetes e +${fmt(r.mega)} no pote. Hoje dá pra comprar até 50 bilhetes!` }); } if (document.querySelector('#v-inicio.on') && !document.querySelector('#sheet.on')) Y.render(); } } catch (e) {} return L; };
+  Y.mega = () => (L && L.mega ? { dia: hoje(), valor: L.mega } : null);
+  Y.lotMax = () => (L ? L.max : 20);
+  Y.lotJogadores = () => (L ? L.lista.map((x) => [id(x.n), x.b]) : []);
+  Y.lotInfo = () => { const j = Y.lotJogadores(), tot = L ? L.tot : 0; return { j, tot, pote: L ? L.pote : 500, eu: L ? L.eu : 0, ch: tot && L ? L.eu / tot : 0, max: Y.lotMax() }; };
+  Y.soltaMega = () => {};
+  const ERRL = { fechado: '🔒 As compras fecharam (sorteio às 20h)', limite: `🎫 Você já chegou no limite de hoje`, saldo: '💸 Saldo insuficiente' };
+  Y.compraBil = async (q) => { const r = await call('cy_lot_comprar', { p_qtd: q }); if (!r || r.erro) return toast(ERRL[r && r.erro] || '📡 Não deu'); await Y.nuvem.sobe(); await Y.lotPuxa(); toast(`🎟️ +${r.qtd} bilhete${r.qtd > 1 ? 's' : ''}! Sorteio às 20h`); Y.render(); };
+  Y.usarPacote = async (q) => { q = Math.min(q, S.inv.pacote || 0); if (!q) return toast('Você não tem pacote de bilhetes'); const r = await call('cy_lot_pacote', { p_qtd: q }); if (!r || r.erro) return toast(r && r.erro === 'limite' ? '🎫 Máximo de 10 pacotes por dia' : ERRL[r && r.erro] || '📡 Não deu'); S.inv.pacote -= r.qtd; if (!S.inv.pacote) delete S.inv.pacote; save(); await Y.lotPuxa(); toast(`🎟️ +${r.qtd * 5} bilhetes! Sorteio às 20h`); Y.render(); };
+  Y.addBil = (n) => { S.inv.pacote = (S.inv.pacote || 0) + Math.max(1, Math.round(n / 5)); save(); setTimeout(() => Y.usarPacote(1), 50); };
+  setInterval(Y.lotPuxa, 20000); setTimeout(Y.lotPuxa, 600);
+  // sorteio: a tela abre 19:59 e o resultado vem do servidor
+  Y.sorteio = (espera = 60) => {
+    abreEvt('ouro', `<div class="eh"><b>🎫 Loteria da Yuki</b><span class="pill gold">${hoje()}</span></div>
+      <div class="lpote"><small>PRÊMIO</small><b class="num" id="lpv">🪙 ${fmt(Y.lotInfo().pote)}</b></div>
+      <div class="lcont" id="lcont"><small>O sorteio começa em</small><b class="num" id="lct">${espera}</b><span class="sub">Tudo pausado. Quem estava jogando volta do mesmo jeito depois.</span></div>
+      <div class="lreel" id="lreel" hidden><i class="ptr"></i><div class="strip" id="strip"></div></div><div class="lwin" id="lwin"></div><div class="llist" id="llist"></div>
+      <button class="go press" id="lsai" hidden>↩️ Voltar pro que eu estava fazendo</button>`);
+    const lista = () => { const I = Y.lotInfo(); $('#llist').innerHTML = I.j.map(([n, b]) => `<div class="${n === EU ? 'me' : ''}">${Y.pfp(n, 36)}<b>${esc(Y.nome(n))}</b><span class="num">🎟️ ${b}</span><span class="bar"><i style="width:${(b / (I.j[0] ? I.j[0][1] : 1)) * 100}%"></i></span><span class="num pc">${I.tot ? ((b / I.tot) * 100).toFixed(1).replace('.', ',') : 0}%</span></div>`).join('') || '<p class="sub">Ninguém comprou bilhete hoje 😿</p>'; };
+    lista();
+    let n = espera; const tm = setInterval(() => { n--; const e = $('#lct'); if (e) e.textContent = Math.max(0, n); if (n <= 0) { clearInterval(tm); espera2(); } }, 1000);
+    const espera2 = async () => { for (let k = 0; k < 20; k++) { const r = await Y.lotPuxa(); if (r && r.sorteado) return roda(r); if (r && !r.tot) break; await esp(1500); } $('#lcont').innerHTML = '<small>Ninguém comprou bilhete hoje</small>'; $('#lsai').hidden = false; $('#lsai').onclick = fechaEvt; };
+    const roda = (r) => {
+      lista(); $('#lpv').textContent = '🪙 ' + fmt(r.pote);
+      $('#lcont').hidden = true; $('#lreel').hidden = false;
+      const I = Y.lotInfo(), ven = id(r.vencedor), pool = I.j.flatMap(([nn, b]) => Array(Math.max(1, Math.round((b / I.tot) * 20))).fill(nn));
+      const fita = Array.from({ length: 60 }, () => pick(pool)); fita[52] = ven;
+      const strip = $('#strip'); strip.innerHTML = fita.map((nn) => `<span>${Y.pfp(nn, 64)}<small>${esc(Y.nome(nn))}</small></span>`).join('');
+      const w = 84, alvo = 52 * w - ($('#lreel').clientWidth / 2 - w / 2) + rnd(-20, 20);
+      strip.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-alvo}px)` }], { duration: 6500, easing: 'cubic-bezier(.08,.6,.12,1)', fill: 'forwards' });
+      setTimeout(async () => {
+        const eu = ven === EU; if (eu) { S.st.ganho += r.pote; S.vit.loteria = (S.vit.loteria || 0) + 1; } await Y.nuvem.sobe();
+        $('#lwin').innerHTML = `<div class="wcard">${Y.pfp(ven, 96, { cor: ['#ffd43b', '#b86b00'] })}<small>🥁 E o vencedor é...</small><b>${esc(Y.nome(ven))}${eu ? ' (VOCÊ!)' : ''}</b><span class="num">+ 🪙 ${fmt(r.pote)}</span></div>`;
+        Y.chuva(eu ? 50 : 24); $('#lsai').hidden = false; $('#lsai').onclick = fechaEvt;
+      }, 6800);
+    };
+  };
+
+  // roleta russa: o servidor abre às :30, fecha às :31 e decide quem cai
+  let visto = {};
+  const rrPuxa = async () => {
+    let r; try { r = await call('cy_rr_info', {}); } catch (e) { return; }
+    if (!r || r.erro) { if (Y.rr && Y.rr.rodou) Y.rr = null; return; }
+    const ja = Y.rr && Y.rr.k === r.k;
+    Y.rr = { k: r.k, p0: r.p0, entrada: r.entrada, fecha: Date.now() + r.resta * 1000, jog: r.jog.filter((n) => n !== euN), eu: r.eu, rodou: r.status !== 'aberta', st: r };
+    if (r.status === 'aberta' && !visto['n' + r.k]) { visto['n' + r.k] = 1; Y.notifica({ tipo: 'rr', cor: 'rr', de: 'Yuki', agora: true, tit: '🔫 A Yuki começou uma Roleta Russa!', txt: `Pote ${fmt(r.p0)} · entrada ${fmt(r.entrada)} · 1 min pra entrar`, st: 'pend' }); Y.render(); }
+    if (r.status !== 'aberta' && !visto['f' + r.k]) {
+      visto['f' + r.k] = 1; S.notif.forEach((n) => { if (n.tipo === 'rr' && n.st === 'pend') n.st = 'fim'; }); save();
+      if (r.eu && r.status === 'feita' && !evt.classList.contains('on')) rrMostra(r);
+      else if (r.eu && r.status === 'vazia') { await Y.nuvem.sobe(); toast('🔫 Ninguém mais entrou, a entrada voltou'); }
+      Y.render();
+    }
+    if (ja && document.querySelector('#v-inicio.on') && r.status === 'aberta' && !document.querySelector('#sheet.on')) Y.render();
+  };
+  setInterval(() => { const m = new Date().getMinutes(); if ((m >= 29 && m <= 33) || (Y.rr && !Y.rr.rodou)) rrPuxa(); }, 4000); setTimeout(rrPuxa, 1500);
+  Y.rrEntrar = async () => { const e = Y.rr; if (!e || e.rodou || Date.now() > e.fecha) return toast('🔫 As entradas já fecharam'); if (e.eu) return toast('Você já está na roda');
+    const pote = e.p0 + e.entrada * (e.jog.length);
+    const ok = await Y.confirma({ cor: 'rr', tit: '🔫 Roleta Russa da Yuki', html: `<p class="sec" style="margin:6px 0 2px">O pote é de <b>${fmt(pote)}</b>. Para entrar deve pagar 10%:</p><div class="mbig num">🪙 ${fmt(e.entrada)}</div><p class="sec">Fecha em ${Math.max(0, Math.ceil((e.fecha - Date.now()) / 1000))} s · ${e.jog.length} já na roda</p>`, sim: '💸 Pagar e entrar', nao: 'Recusar', simOff: S.saldo < e.entrada ? '💸 Saldo insuficiente' : '' });
+    if (!ok) return S.saldo < e.entrada ? 'saldo' : false;
+    const r = await call('cy_rr_entrar', {}); if (!r || r.erro) { toast({ fechou: '🔫 As entradas fecharam', saldo: `💸 A entrada é ${fmt(e.entrada)}`, ja: 'Você já está na roda' }[r && r.erro] || '📡 Não deu'); return r && r.erro === 'saldo' ? 'saldo' : false; }
+    e.eu = true; await Y.nuvem.sobe(); toast(`🔫 Você entrou! Começa em ${Math.max(0, Math.ceil((e.fecha - Date.now()) / 1000))} s`); Y.render(); return true; };
+  const rrMostra = (r) => {
+    const jog = r.jog.map(id), N = jog.length, R = 130, pote = r.pote;
+    abreEvt('sangue', `<div class="eh"><b>🔫 Roleta Russa da Yuki</b><span class="pill red num">🏆 ${fmt(pote)}</span></div>
+      <div class="roda" id="roda">${jog.map((n, i) => { const a = (i / N) * Math.PI * 2 - Math.PI / 2; return `<div class="rp" data-p="${esc(n)}" style="left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)">${Y.pfp(n, 58)}<small>${esc(Y.nome(n))}</small></div>`; }).join('')}<div class="gun" id="gun"><svg viewBox="0 0 120 60" width="110" height="55"><rect x="52" y="14" width="64" height="12" rx="3" fill="#cfd3da"/><rect x="52" y="16" width="64" height="3" fill="#fff" opacity=".6"/><circle cx="50" cy="26" r="15" fill="#9aa0aa" stroke="#4a4e55" stroke-width="3"/><circle cx="50" cy="26" r="4" fill="#4a4e55"/><path d="M22 18h22v18l-6 22H18l6-22z" fill="#7a4520" stroke="#3b200d" stroke-width="3"/><path d="M40 36q6 10 0 14" fill="none" stroke="#4a4e55" stroke-width="4"/></svg></div></div>
+      <div class="msg" id="rrm">Girando…</div><div class="chambers" id="rrc"></div><button class="go alt press" id="rrs">Pular pro resultado</button>`);
+    let giro = 0, tiro = 0, acabou = false;
+    const cam = () => { $('#rrc').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < tiro ? 'f' : ''}"></i>`).join(''); }; cam();
+    const fim = async () => { if (acabou) return; acabou = true; const w = id(r.vencedor), eu = w === EU; $('#rrm').innerHTML = `🏆 ${esc(Y.nome(w))} sobreviveu e levou ${fmt(pote)}!`; $('#gun').textContent = '👑';
+      if (eu) { S.st.ganho += pote - r.entrada; Y.chuva(40); } await Y.nuvem.sobe(); const b = $('#rrs'); b.textContent = 'Fechar'; b.onclick = fechaEvt; };
+    $('#rrs').onclick = fim;
+    (async () => { for (const ev of r.ordem || []) { if (acabou) return; const alvo = id(ev.a), i = jog.indexOf(alvo), ang = (i / N) * 360, atual = ((giro % 360) + 360) % 360;
+        giro += 720 + ((ang - atual + 360) % 360); $('#gun').style.transform = `translate(-50%,-50%) rotate(${giro - 90}deg)`; $('#rrm').textContent = 'Girando…';
+        $$('.rp').forEach((p) => p.classList.remove('alvo')); await esp(1800); if (acabou) return; const el = $(`.rp[data-p="${CSS.escape(alvo)}"]`); if (el) el.classList.add('alvo');
+        $('#rrm').textContent = alvo === EU ? 'Parou em você! 😰' : `Parou em ${Y.nome(alvo)}…`; await esp(1100); if (acabou) return;
+        if (ev.m) { if (el) el.classList.add('morto'); $('#rrm').textContent = `💥 ${Y.nome(alvo)} caiu!`; tiro = 0; evt.animate([{ transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'none' }], { duration: 300 }); }
+        else { $('#rrm').textContent = `😮‍💨 Click… ${Y.nome(alvo)} escapou`; tiro++; }
+        cam(); await esp(1100); }
+      fim(); })();
+  };
+}
 setInterval(tick, 1000); tick();
 // aceitar pela notificação
 Y.rrNotif = (sim) => { if (sim) Y.rrEntrar(); };

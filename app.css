@@ -549,3 +549,23 @@ nav div{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(251,24
 #conta .ctabs button.on{background:#e0162b}
 #conta .cerr{color:#ffb3bb;min-height:18px;font-weight:700;margin:8px 0 0;font-size:14px}
 #conta input{width:100%}
+
+/* ======== convite de desafio (pessoas de verdade) ======== */
+#convite{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:60;width:min(460px,calc(100% - 20px));display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;padding:12px;border-radius:22px;background:linear-gradient(150deg,#e0162b,#8f0a1c);color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 3px rgba(255,212,59,.5);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#convite.on{transform:translate(-50%,0)}
+#convite .ct b{display:block;font-size:16px}#convite .ct small{opacity:.9;font-size:13px}
+#convite .cb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#convite .cb .btn{background:#fff;color:#a3102a;font-weight:800}#convite .cb .btn.alt{background:rgba(0,0,0,.25);color:#fff}
+#convite .cr{position:absolute;top:10px;right:14px;font-weight:800;background:rgba(0,0,0,.3);border-radius:999px;padding:2px 8px;font-size:13px}
+
+/* ======== offline e configurações ======== */
+#offbar{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;display:none;justify-content:center;padding:0 10px;pointer-events:none}
+#offbar.on{display:flex}
+#offbar{font-size:13.5px;color:#fff}
+#offbar.on{background:none}
+#offbar.on::before{content:"";position:absolute;inset:0 10px;border-radius:16px;background:linear-gradient(90deg,#5a4a46,#2a201e);border:1px solid rgba(255,255,255,.25);box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:-1}
+#offbar.on{padding:10px 22px;text-align:center}
+body.sem-net .big:not(.k-milhao):not(.k-adivinha){filter:grayscale(1) brightness(.6)}
+.tgl{width:52px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);position:relative;flex:none;transition:background .2s}
+.tgl i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.tgl.on{background:var(--green,#2fd27a)}.tgl.on i{transform:translateX(22px)}

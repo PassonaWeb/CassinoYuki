@@ -10,24 +10,24 @@ const H = 3600e3;
 // semanal volta toda segunda 00h, não importa quando pegou
 Y.proxSegunda = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7)); return d.getTime(); };
 Y.espera = { daily: () => S.daily + 20 * H - Date.now(), semanal: () => (S.semanal ? Y.proxSegunda(S.semanal) - Date.now() : 0), trab: () => S.trab + (Y.ev('chuva') ? 10 * 60e3 : H) - Date.now(), esmola: () => S.esmola + 10 * 60e3 - Date.now() };
-Y.daily = () => { if (Y.espera.daily() > 0) return toast(`⏳ Daily volta em ${Y.tempo(Y.espera.daily())}`); const v = Y.bonus(rnd(200, 400) * (S.perm.dobro || S.flag.dobro ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.daily = Date.now(); delete S.flag.dobro; Y.mexe(v, { pessoal: true }); toast(`🎁 Daily: +${fmt(v)}`); Y.render(); };
-Y.semanal = () => { if (Y.espera.semanal() > 0) return toast(`⏳ Semanal volta em ${Y.tempo(Y.espera.semanal())}`); const v = Y.bonus(rnd(2500, 4000) * (S.perm.semanal || S.flag.semanalx ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.semanal = Date.now(); delete S.flag.semanalx; Y.mexe(v, { pessoal: true }); toast(`📅 Semanal: +${fmt(v)}`); Y.render(); };
+Y.daily = () => { if (Y.espera.daily() > 0) return toast(`⏳ Daily volta em ${Y.tempo(Y.espera.daily())}`); const v = Y.bonus(rnd(200, 400) * (S.perm.dobro || S.flag.dobro ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.daily = Date.now(); delete S.flag.dobro; Y.mexe(v, { pessoal: true, j: 'daily' }); toast(`🎁 Daily: +${fmt(v)}`); Y.render(); };
+Y.semanal = () => { if (Y.espera.semanal() > 0) return toast(`⏳ Semanal volta em ${Y.tempo(Y.espera.semanal())}`); const v = Y.bonus(rnd(2500, 4000) * (S.perm.semanal || S.flag.semanalx ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.semanal = Date.now(); delete S.flag.semanalx; Y.mexe(v, { pessoal: true, j: 'semanal' }); toast(`📅 Semanal: +${fmt(v)}`); Y.render(); };
 Y.trabalhar = () => {
   if (Y.espera.trab() > 0) return toast(`😮‍💨 Descansa! Volta em ${Y.tempo(Y.espera.trab())}`);
   const a = Y.cargo(); S.trabN++; S.trab = Date.now(); if (S.trabN >= 500) Y.ganhaTit('workaholic');
   const ima = S.flag.ima ? 2 : 1; delete S.flag.ima;
-  const v = Y.bonus(rnd(50, 120) * a.c[2] * ima * (S.perm.ima ? 1.5 : 1) * (1 + Y.tit('trab')), 'trab'); Y.mexe(v, { pessoal: true });
+  const v = Y.bonus(rnd(50, 120) * a.c[2] * ima * (S.perm.ima ? 1.5 : 1) * (1 + Y.tit('trab')), 'trab'); Y.mexe(v, { pessoal: true, j: 'trab' });
   const b = Y.cargo(); toast(b.i > a.i ? `🎉 PROMOÇÃO! Agora você é ${b.c[1]}` : `💼 +${fmt(v)} pelo bico${ima > 1 ? ' (ímã 2×)' : ''}`); Y.render();
 };
-Y.esmola = () => { if (S.saldo >= 50) return toast('🥺 Esmola é só pra quem tem menos de 50'); if (Y.espera.esmola() > 0) return toast(`⏳ Volta em ${Y.tempo(Y.espera.esmola())}`); S.esmola = Date.now(); const v = rnd(30, 50) * (Y.ev('chuva') ? 3 : 1); Y.mexe(v, { pessoal: true }); toast(`🥺 A Yuki ficou com dó: +${v}`); Y.render(); };
+Y.esmola = () => { if (S.saldo >= 50) return toast('🥺 Esmola é só pra quem tem menos de 50'); if (Y.espera.esmola() > 0) return toast(`⏳ Volta em ${Y.tempo(Y.espera.esmola())}`); S.esmola = Date.now(); const v = rnd(30, 50) * (Y.ev('chuva') ? 3 : 1); Y.mexe(v, { pessoal: true, j: 'esmola' }); toast(`🥺 A Yuki ficou com dó: +${v}`); Y.render(); };
 
 // ---------- cofre ----------
 Y.jogo('cofre', { em: '🏦', nome: 'Cofre', tag: '', tela: () => !S.temCofre ? { html: `<div class="cool"><div class="huge">🏦</div><b>Você ainda não tem cofre</b><p class="sec">Compre na loja por ${fmt(Y.preco(5000))}. Dinheiro no cofre não pode ser roubado nem apostado.</p><button class="go press" id="cfbuy">🏦 Comprar cofre</button></div>`, boot: () => { $('#cfbuy').onclick = () => { Y.compraCofre(); if (S.temCofre) Y.abre('cofre'); }; } } : ({
   html: `<p class="sec" style="margin-top:8px">Dinheiro no cofre não pode ser roubado nem apostado.</p><div class="stat"><div><small>👛 Na carteira</small><b class="num" id="cf-s"></b></div><div><small>🏦 No cofre</small><b class="num" id="cf-c"></b></div></div><p class="lbl">Valor</p><div class="betin"><input id="cfv" class="num" inputmode="decimal" placeholder="Ex.: 5000, 10k, tudo"></div><div class="two"><button class="go press" id="cf-g">⬇️ Guardar</button><button class="go alt press" id="cf-t">⬆️ Tirar</button></div>`,
   boot: () => { const p = () => { $('#cf-s').textContent = '🪙 ' + fmt(S.saldo); $('#cf-c').textContent = '🪙 ' + fmt(S.cofre); }; p();
     const val = (max) => { const t = $('#cfv').value.trim().toLowerCase(); return t === 'tudo' ? max : Y.lerValor(t); };
-    $('#cf-g').onclick = () => { const v = val(S.saldo); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); S.saldo -= v; S.cofre += v; save(); Y.pinta(-v); p(); toast(`🏦 Guardou ${fmt(v)}`); };
-    $('#cf-t').onclick = () => { const v = val(S.cofre); if (!(v > 0) || v > S.cofre) return toast('🏦 Valor inválido'); S.cofre -= v; S.saldo += v; save(); Y.pinta(v); p(); toast(`👛 Tirou ${fmt(v)}`); }; } }) });
+    $('#cf-g').onclick = () => { const v = val(S.saldo); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); S.saldo -= v; S.cofre += v; Y.reg({ k: 'cofre', v }); save(); Y.pinta(-v); p(); toast(`🏦 Guardou ${fmt(v)}`); };
+    $('#cf-t').onclick = () => { const v = val(S.cofre); if (!(v > 0) || v > S.cofre) return toast('🏦 Valor inválido'); S.cofre -= v; S.saldo += v; Y.reg({ k: 'cofre', v: -v }); save(); Y.pinta(v); p(); toast(`👛 Tirou ${fmt(v)}`); }; } }) });
 
 // ---------- itens ----------
 const RAR = { comum: ['⚪ Comum', '#c9b1bf', 0.9], raro: ['🔵 Raro', '#6fb8ff', 0.55], epico: ['🟣 Épico', '#c58bff', 0.3], lendario: ['🟡 Lendário', '#ffc94d', 0.12] };
@@ -55,12 +55,12 @@ Y.ITENS = {
 };
 const EVOL = { trevo: '+5% de sorte pra sempre', ima: 'trabalhar paga 1,5× pra sempre', amuleto: '+5% em tudo pra sempre', dobro: 'daily em dobro pra sempre', semanal: 'semanal em dobro pra sempre', raspadinha: 'Raspadinha de Ouro: 1 grátis por dia com prêmio 2×', seguro: 'vira Escudo: 2 cargas contra roubo que voltam em 1h30', colete: 'multa de roubo pela metade pra sempre' };
 Y.EVOL = EVOL;
-Y.raspaOuro = () => { const dia = new Date().toLocaleDateString('pt-BR'); if (!S.perm.raspadinha) return; if (S.raspOuro === dia) return toast('🎟️ Já raspou hoje. Volta amanhã!'); S.raspOuro = dia; const r = Math.random(), v = 2 * (r < 0.3 ? rnd(20, 120) : r < 0.75 ? rnd(150, 400) : rnd(500, 1000)); Y.mexe(v, { pessoal: true }); toast(`🎟️✨ Raspadinha de Ouro: +${fmt(v)}`); Y.render(); };
+Y.raspaOuro = () => { const dia = new Date().toLocaleDateString('pt-BR'); if (!S.perm.raspadinha) return; if (S.raspOuro === dia) return toast('🎟️ Já raspou hoje. Volta amanhã!'); S.raspOuro = dia; const r = Math.random(), v = 2 * (r < 0.3 ? rnd(20, 120) : r < 0.75 ? rnd(150, 400) : rnd(500, 1000)); Y.mexe(v, { pessoal: true, j: 'raspadinha' }); toast(`🎟️✨ Raspadinha de Ouro: +${fmt(v)}`); Y.render(); };
 Y.tem = (k) => (S.inv[k] || 0) > 0;
 Y.gasta = (k) => { S.inv[k]--; if (!S.inv[k]) delete S.inv[k]; save(); };
 const USAR = {
   bala: () => { S.flag.bala = 1; return '🍬 A próxima rapidinha paga +50%'; },
-  raspadinha: () => { const r = Math.random(), v = r < 0.35 ? 0 : r < 0.7 ? rnd(20, 120) : r < 0.92 ? rnd(150, 400) : rnd(500, 1000); if (v) Y.mexe(v, { pessoal: true }); return v ? `🎟️ Raspou e ganhou ${fmt(v)}!` : '🎟️ Nada... tenta outra 🥲'; },
+  raspadinha: () => { const r = Math.random(), v = r < 0.35 ? 0 : r < 0.7 ? rnd(20, 120) : r < 0.92 ? rnd(150, 400) : rnd(500, 1000); if (v) Y.mexe(v, { pessoal: true, j: 'raspadinha' }); return v ? `🎟️ Raspou e ganhou ${fmt(v)}!` : '🎟️ Nada... tenta outra 🥲'; },
   energetico: () => { S.trab = 0; return '⚡ Energia total! O trabalhar já está liberado'; },
   dica: () => { S.flag.dica = 1; return '💡 No próximo Guess ou Forca, aperte "Usar dica"'; },
   ima: () => { S.flag.ima = 1; return '🧲 O próximo trabalhar paga 2×'; },
@@ -80,15 +80,16 @@ const USAR = {
   curativo: () => { S.inv.curativoUsos = (S.inv.curativoUsos || 0) + 3; return '🩹 As próximas 3 perdas devolvem metade'; },
 };
 Y.usar = (k) => { if (!Y.tem(k)) return; if (k === 'carta') return toast(USAR.carta()); Y.gasta(k); const t = USAR[k](); save(); toast(t.replace(/\*/g, '')); Y.render(); };
-Y.vender = (k) => { if (!Y.tem(k)) return; const v = Math.round(Y.ITENS[k][2] * 0.5); Y.gasta(k); Y.mexe(v, { pessoal: true }); toast(`🏷️ Vendeu por ${fmt(v)}`); Y.render(); };
+Y.vender = (k) => { if (!Y.tem(k)) return; const v = Math.round(Y.ITENS[k][2] * 0.5); Y.gasta(k); Y.mexe(v, { pessoal: true, j: 'venda' }); toast(`🏷️ Vendeu por ${fmt(v)}`); Y.render(); };
 Y.evoluir = (k) => { if ((S.inv[k] || 0) < 5) return toast('♾️ Precisa de 5 iguais pra evoluir'); S.inv[k] -= 5; if (!S.inv[k]) delete S.inv[k]; S.perm[k] = 1; if (k === 'seguro') S.escudo = { cargas: 2, volta: 0 }; save(); toast(`♾️ Evoluiu! ${Y.ITENS[k][0]} ${EVOL[k]}`); Y.render(); };
 
 // ---------- loja (estoque muda de hora em hora) ----------
 const semente = (n) => () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
+const ORDEM = ['comum', 'raro', 'epico', 'lendario', 'mitico'];
 const QTD = { comum: [3, 6], raro: [2, 4], epico: [1, 2], lendario: [1, 1] };
 const chaveLoja = () => { const h = Math.floor(Date.now() / H); return S.lojaRef && S.lojaRef.h === h ? `${h}:${S.lojaRef.s}` : `${h}`; };
 Y.estoque = () => { const h = Math.floor(Date.now() / H); const seed = S.lojaRef && S.lojaRef.h === h ? S.lojaRef.s : h * 7919; const r = semente(seed);
-  return Object.keys(Y.ITENS).filter((k) => r() < RAR[Y.ITENS[k][3]][2]).map((k) => { const [a, b] = QTD[Y.ITENS[k][3]]; return [k, a + Math.floor(r() * (b - a + 1))]; }); };
+  return Object.keys(Y.ITENS).filter((k) => r() < RAR[Y.ITENS[k][3]][2]).map((k) => { const [a, b] = QTD[Y.ITENS[k][3]]; return [k, a + Math.floor(r() * (b - a + 1))]; }).sort((x, y) => ORDEM.indexOf(Y.ITENS[x[0]][3]) - ORDEM.indexOf(Y.ITENS[y[0]][3]) || Y.ITENS[x[0]][2] - Y.ITENS[y[0]][2]); };
 Y.resta = (k) => { const e = Y.estoque().find((x) => x[0] === k); if (!e) return 0; if (!S.compras || S.compras.c !== chaveLoja()) S.compras = { c: chaveLoja() }; return e[1] - (S.compras[k] || 0); };
 Y.compraCofre = () => { if (S.temCofre) return; const p = Y.preco(5000); if (S.saldo < p) return toast(`💸 O cofre custa ${fmt(p)}`); S.temCofre = true; Y.mexe(-p, { pessoal: true }); toast('🏦 Cofre comprado! Agora dá pra guardar dinheiro'); Y.render(); };
 Y.preco = (p) => Math.max(1, Math.round(p * (1 - Y.tit('loja') - (Y.ev('blackfriday') ? 0.4 : 0))));

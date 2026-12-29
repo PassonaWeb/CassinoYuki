@@ -53,7 +53,7 @@ Y.view('inicio', (el) => { clearInterval(evTimer); evTimer = setInterval(() => {
   $$('[data-vai]', el).forEach((b) => (b.onclick = () => Y.vai(b.dataset.vai)));
   if (desafio) {
     $('#ynao', el).onclick = () => { desafio = false; fala = 'Medrosinho 😹 Fica pra próxima!'; Y.render(); };
-    $('#ytopa', el).onclick = () => { if (S.saldo < 100) return toast('💸 Precisa de 100'); desafio = false; const g = Math.random() < 0.5; Y.mexe(g ? 100 : -100, { pessoal: true }); fala = g ? 'Deu cara, você ganhou 100! Sorte de principiante 🙀' : 'Deu coroa! Esses 100 são meus 😼💅'; Y.render(); };
+    $('#ytopa', el).onclick = () => { if (S.saldo < 100) return toast('💸 Precisa de 100'); desafio = false; const g = Math.random() < 0.5; Y.mexe(g ? 100 : -100, { pessoal: true, j: 'yukimoeda' }); fala = g ? 'Deu cara, você ganhou 100! Sorte de principiante 🙀' : 'Deu coroa! Esses 100 são meus 😼💅'; Y.render(); };
   }
 });
 

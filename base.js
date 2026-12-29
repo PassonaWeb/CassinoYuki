@@ -102,11 +102,18 @@ Y.pinta = pinta;
 Y.sessaoAtiva = () => { const se = S.sessao, g = Y.meuGrupo(); return !!(se && se.ate > Date.now() && g && g.id === se.grupo); };
 Y.timeAtual = () => (Y.sessaoAtiva() ? S.sessao.membros.filter((m) => m !== EU) : []);
 // dinheiro: pessoal; só divide no jogo do time (proposto pelo líder) ou num desafio com time
+// livro-caixa: tudo que mexe no saldo vira um registro que o servidor confere (ninguém edita o saldo na mão)
+S._ev = S._ev || [];
+const reg = (e) => { S._ev.push(e); if (S._ev.length > 400) S._ev.splice(0, S._ev.length - 400); };
+Y.reg = reg;
+Y.devolve = (v) => { v = Math.round(v); if (!(v > 0)) return; S.saldo += v; reg({ k: 'devolve', v }); save(); };
 Y.mexe = (v, opt = {}) => {
   v = Math.round(v);
   const os = opt.time || (opt.pessoal ? [] : Y.timeAtual());
-  if (os.length && v) { const n = os.length + 1, parte = Math.round(v / n); os.forEach((m) => { S.bots[m] = Math.max(0, (S.bots[m] || 0) + parte); }); v = parte; }
-  S.saldo = Math.max(0, S.saldo + v); save(); pinta(v); return v;
+  if (os.length && v) { const n = os.length + 1, parte = Math.round(v / n); if (Y.nuvem && Y.nuvem.call) Y.nuvem.call('cy_g_res', { p_parte: parte }).catch(() => {}); else os.forEach((m) => { S.bots[m] = Math.max(0, (S.bots[m] || 0) + parte); }); v = parte; }
+  const antes = S.saldo; S.saldo = Math.max(0, S.saldo + v); const d = S.saldo - antes;
+  if (d) { if (opt.stake) reg({ k: 'stake', v: -d }); else if (opt.devolve) reg({ k: 'devolve', v: d }); else if (Y._fim) reg({ k: 'fim', j: Y._fim.j, a: Y._fim.a, l: d }); else if (d < 0) reg({ k: 'gasto', v: -d }); else reg({ k: 'premio', j: opt.j || Y._tag || Y.mesaAtual || 'outro', v: d }); }
+  save(); pinta(v); return v;
 };
 let tt; const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2400); };
 Y.toast = toast;
@@ -126,12 +133,12 @@ Y.fim = (lucro, jogo, aposta, ctx) => {
     S.st.seq++; S.st.melhorSeq = Math.max(S.st.melhorSeq, S.st.seq); S.vit[jogo] = (S.vit[jogo] || 0) + 1; S.st.ganho += lucro; S.st.maior = Math.max(S.st.maior, lucro); if (S.st.seq >= 5) Y.ganhaTit('sortudo'); if (lucro >= Math.max(aposta * 3, 5000)) setTimeout(() => Y.chuva(), 150); if ([2, 4, 6, 8, 10, 15].includes(S.st.seq)) setTimeout(() => toast(`🔥 ${S.st.seq} vitórias seguidas!`), 1200); }
   else if (lucro < 0) {
     S.st.seq = 0; S.st.perdido -= lucro;
-    if (S.inv.curativoUsos > 0) { const dev = Math.min(25000, Math.round(-lucro / 2)); S.inv.curativoUsos--; det.push(`🩹 Curativo devolve ${fmt(dev)}`); setTimeout(() => { Y.mexe(dev, { pessoal: true }); toast(`🩹 Curativo devolveu ${fmt(dev)}`); }, 900); }
-    if (Y.ev('cashback')) { const cb = Math.round(-lucro * 0.2); det.push(`💸 Cashback devolve ${fmt(cb)}`); setTimeout(() => { Y.mexe(cb, { pessoal: true }); toast(`💸 Cashback: +${fmt(cb)}`); }, 900); }
+    if (S.inv.curativoUsos > 0) { const dev = Math.min(25000, Math.round(-lucro / 2)); S.inv.curativoUsos--; det.push(`🩹 Curativo devolve ${fmt(dev)}`); setTimeout(() => { Y.mexe(dev, { pessoal: true, j: 'curativo' }); toast(`🩹 Curativo devolveu ${fmt(dev)}`); }, 900); }
+    if (Y.ev('cashback')) { const cb = Math.round(-lucro * 0.2); det.push(`💸 Cashback devolve ${fmt(cb)}`); setTimeout(() => { Y.mexe(cb, { pessoal: true, j: 'cashback' }); toast(`💸 Cashback: +${fmt(cb)}`); }, 900); }
   }
   const time = Y.timeAtual(); if (time.length && lucro) { const n = time.length + 1; det.push(`👯 Jogo do time: ${fmt(Math.abs(lucro))} ÷ ${n} = ${fmt(Math.abs(Math.round(lucro / n)))} pra cada (${[Y.nome(EU), ...time].join(', ')})`); }
   Y._det = det.join('<br>'); Y.rodada(false);
-  return Y.mexe(lucro);
+  Y._fim = { j: jogo, a: aposta }; try { return Y.mexe(lucro); } finally { Y._fim = null; }
 };
 Y.podeApostar = (v) => { if (!(v > 0)) { toast('✍️ Escolha quanto apostar'); return false; } if (v > S.saldo) { toast('💸 Saldo insuficiente'); return false; } if (Y.timeAtual().length) { const os = Y.timeAtual(), n = os.length + 1, falta = os.filter((m) => (S.bots[m] || 0) < v / n); if (falta.length) { toast(`👯 Sem saldo no grupo: ${falta.join(', ')}`); return false; } } Y.rodada(true); return true; };
 // durante a rodada some a aposta e o ✕ (quem apostou não sai no meio)
@@ -144,7 +151,7 @@ Y.rodada = (on) => { const m = $('#mesa'); if (!m || !m.classList.contains('on')
   else if (!on && S.apostaViva) { delete S.apostaViva; save(); } };
 document.addEventListener('pointerdown', (e) => { if (e.target.closest('#mesa')) tmoFim = Date.now() + 30e3; }, true);
 // fechou o app no meio de uma aposta contra a Yuki: devolve
-if (S.apostaViva) { const a = S.apostaViva; delete S.apostaViva; S.saldo += a.v; save(); setTimeout(() => Y.notifica({ tipo: 'info', tit: '↩️ Aposta devolvida', txt: `Você saiu no meio de ${Y.GAMES[a.jogo]?.nome || 'um jogo'}: os ${fmt(a.v)} voltaram pra carteira` }), 1500); }
+if (S.apostaViva) { const a = S.apostaViva; delete S.apostaViva; Y.devolve(a.v); save(); setTimeout(() => Y.notifica({ tipo: 'info', tit: '↩️ Aposta devolvida', txt: `Você saiu no meio de ${Y.GAMES[a.jogo]?.nome || 'um jogo'}: os ${fmt(a.v)} voltaram pra carteira` }), 1500); }
 
 // ---------- janela dos jogos ----------
 const sheet = $('#sheet'), scrim = $('#scrim');
@@ -178,7 +185,7 @@ Y.abre = (id) => {
   $('.x', sheet).onclick = () => Y.fecha();
   ligaAposta(); c.boot && c.boot();
 };
-function abreMesa(id, g) {
+function abreMesa(id, g) { Y.mesaAtual = id;
   const mesa = $('#mesa'); if (mesa.dataset.fechando) { clearTimeout(Y._mt); mesa.classList.remove('on'); mesa.innerHTML = ''; delete mesa.dataset.fechando; } const ja = mesa.classList.contains('on');
   if (ja && Y.ao?.sair && Y.ao.sair() === false) return;
   Y.ao?.fecha?.(); Y.ao = {};
@@ -288,7 +295,9 @@ Y.chuva = (n = 26) => { if (matchMedia('(prefers-reduced-motion: reduce)').match
   document.body.appendChild(box); setTimeout(() => box.remove(), 3400); };
 Y.golpe = (cor) => { const d = document.createElement('div'); d.className = 'slash' + (cor ? ' ' + cor : ''); d.innerHTML = '<i></i><i></i><i></i>'; document.body.appendChild(d); setTimeout(() => d.remove(), 900); };
 // ================== notificações ==================
-Y.notifica = (n) => { n = { id: 'n' + Date.now() + rnd(1, 999), t: Date.now(), lida: false, ...n }; S.notif.unshift(n); S.notif = S.notif.slice(0, 40); save(); Y.topo(); Y.banner(n); return n; };
+// abriu o app: limpa as notificações antigas e não mostra o que "aconteceu" enquanto estava fechado
+S.notif = []; const ABRIU = Date.now();
+Y.notifica = (n) => { if (Date.now() - ABRIU < 6000 && !n.agora) return n; n = { id: 'n' + Date.now() + rnd(1, 999), t: Date.now(), lida: false, ...n }; S.notif.unshift(n); S.notif = S.notif.slice(0, 40); save(); Y.topo(); Y.banner(n); return n; };
 let bt; Y.banner = (n) => { const b = $('#banner'); b.innerHTML = `${n.de ? Y.pfp(n.de, 42) : '<span style="font-size:30px">🔔</span>'}<div><b>${n.tit || 'Cassino da Yuki'}</b><small>${n.txt}</small></div>`; b.className = 'banner on c-' + (n.cor || n.tipo || ''); clearTimeout(bt); bt = setTimeout(() => { b.className = 'banner'; }, 4200); b.onclick = () => { b.classList.remove('on'); Y.abre('notifs'); }; };
 Y.topo = () => { const nl = S.notif.filter((n) => !n.lida).length, i = $('#bell i'); if (i) { i.textContent = nl; i.classList.toggle('on', nl > 0); }
   const t = $('#titulo'); if (t) t.innerHTML = Y.nomeTit() + (S.st.seq >= 2 ? ` ${Y.flame(S.st.seq, 'go2')}<b class="num" style="font:inherit;font-weight:800">${S.st.seq}</b>` : '');

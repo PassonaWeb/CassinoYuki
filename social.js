@@ -116,12 +116,21 @@ agenda(rnd(20e3, 30e3));
 Y.jogo('pix', { em: '💸', nome: 'Fazer pix', tag: '', tela: () => ({
   html: `<p class="lbl">Pra quem?</p><div class="pick">${reais().map((n) => `<button class="press" data-q="${n}">${Y.pfp(n, 46)}${n}</button>`).join('')}</div><p class="lbl">Valor</p><div class="betin"><input id="pv" class="num" inputmode="decimal" placeholder="Ex.: 500, 2k"></div><div class="res" style="margin-top:10px"></div><button class="go press" id="pgo">💸 Enviar pix</button>`,
   boot: () => { let q = reais()[0]; const pa = () => $$('[data-q]', Y.sheetEl).forEach((b) => b.classList.toggle('on', b.dataset.q === q)); pa(); $$('[data-q]', Y.sheetEl).forEach((b) => (b.onclick = () => { q = b.dataset.q; pa(); }));
-    $('#pgo').onclick = async () => { const v = lerValor($('#pv').value); if (!q) return toast('Escolha pra quem'); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); $('#pgo').disabled = true; const ok = await Y.nuvem.pix(q, v); $('#pgo').disabled = false; if (!ok) return; Y.mexe(-v, { pessoal: true }); Y.res(`Pix de ${fmt(v)} enviado pra ${q}`, true); $('#pv').value = ''; }; } }) });
+    $('#pgo').onclick = async () => { const v = lerValor($('#pv').value); if (!q) return toast('Escolha pra quem'); if (!(v > 0) || v > S.saldo) return toast('💸 Valor inválido'); $('#pgo').disabled = true; const ok = await Y.nuvem.pix(q, v); $('#pgo').disabled = false; if (!ok) return; await Y.nuvem.sobe(); Y.res(`Pix de ${fmt(v)} enviado pra ${q}`, true); $('#pv').value = ''; }; } }) });
 
 // ---------- roubo ----------
 const chanceRoubo = () => Math.min(0.85, (S.flag.luva ? 0.65 : 0.4) + Y.tit('roubo') + (Y.ev('ladroes') ? 0.2 : 0));
 const pctRoubo = () => (Y.ev('ladroes') ? 0.2 : 0.1) + Y.tit('roubPct');
 Y.roubar = async (q) => {
+  if (Y.nuvem && Y.nuvem.roubar) { // online: o servidor sorteia
+    if (Y.ev('paz')) return toast('🕊️ Trégua: ninguém rouba ninguém agora');
+    const multa = S.flag.colete ? 0 : 0.1 * (1 - Y.tit('multa')) * (S.perm.colete ? 0.5 : 1);
+    const r = await Y.nuvem.roubar(q, chanceRoubo(), pctRoubo(), multa); if (!r) return;
+    S.roubo = Date.now(); delete S.flag.luva; if (!r.ganhou) delete S.flag.colete;
+    if (r.ganhou) { S.st.roubos++; if (S.st.roubos >= 10) Y.ganhaTit('encrenqueiro'); if (S.st.roubos >= 50) Y.ganhaTit('reidocrime'); toast(`🦹 Roubou ${fmt(r.valor)} de ${q}!`); if (r.valor >= 5000) Y.chuva(18); }
+    else toast(r.valor ? `🚓 ${q} te pegou! Multa de ${fmt(r.valor)}` : `🚓 ${q} te pegou, mas o colete te salvou da multa!`);
+    save(); return Y.render();
+  }
   if (Y.ev('paz')) return toast('🕊️ Trégua: ninguém rouba ninguém agora');
   const w = S.roubo + H - Date.now(); if (w > 0) return toast(`🚓 Disfarça! Pode roubar de novo em ${Y.tempo(w)}`);
   if (saldoR(q) < 100) return toast(`${q} tá liso, não vale a pena`);
@@ -144,27 +153,24 @@ Y.view('social', (el) => {
   ${convites.map((n) => `<div class="row">${Y.pfp(n.de, 50)}<div><b>📩 ${esc(n.tit)}</b><small>${esc(n.txt)}</small>${acoes(n)}</div></div>`).join('')}
   ${mg ? `<div class="gcard"><div class="gh"><span style="font-size:26px">👯</span><b>${esc(mg.nome)}</b><span class="pill gold">${mg.membros.length}/${MAX}</span></div>${membrosHTML(mg, lider)}
       ${pedidos.length ? `<p class="lbl">Pedidos pra entrar</p>${pedidos.map((n) => `<div class="row" style="box-shadow:none">${Y.pfp(n.de, 42)}<div><b>${n.de}</b>${acoes(n)}</div></div>`).join('')}` : ''}
-      ${lider && mg.membros.length < MAX ? `<p class="lbl">Chamar alguém</p><div class="pick">${bots().filter((b) => !mg.membros.includes(b)).map((b) => { const og = Y.grupoDe(b), p = S.pend['c:' + b]; return `<button class="press" data-conv="${b}">${Y.pfp(b, 44)}${b}<small>${p ? '⏳ convidado' : og ? '👯 ' + esc(og.nome) : 'sem grupo'}</small></button>`; }).join('')}</div>` : !lider ? `<p class="sec" style="margin-top:8px">👑 Líder: ${esc(nm(mg.lider))}. Só o líder chama gente nova.</p>` : ''}
+      ${lider && mg.membros.length < MAX ? `<p class="lbl">Chamar alguém</p><div class="pick">${(Y.nuvem ? reais() : bots()).filter((b) => !mg.membros.includes(b)).map((b) => { const og = Y.grupoDe(b), p = Y.nuvem ? (Y.gEstado && Y.gEstado.meusConvites.includes(b)) : S.pend['c:' + b]; return `<button class="press" data-conv="${b}">${Y.pfp(b, 44)}${b}<small>${p ? '⏳ convidado' : og ? '👯 ' + esc(og.nome) : 'sem grupo'}</small></button>`; }).join('')}</div>` : !lider ? `<p class="sec" style="margin-top:8px">👑 Líder: ${esc(nm(mg.lider))}. Só o líder chama gente nova.</p>` : ''}
       ${lider && mg.membros.length > 1 ? `<button class="go press" data-g="propor">👑 Chamar o time pra jogar</button>` : ''}${Y.sessaoAtiva() ? `<p class="sec" style="margin-top:10px">👯 Jogo do time rolando: ${esc(Y.GAMES[S.sessao.jogo]?.nome || '')} com ${S.sessao.membros.filter((m) => m !== EU).join(', ')} · acaba em ${Y.tempo(S.sessao.ate - Date.now())}</p>` : ''}<div class="two"><button class="go alt press" id="gsair">🚪 Sair</button>${lider ? '<button class="go alt press" id="gdesf">💥 Desfazer</button>' : '<span></span>'}</div></div>`
     : `<div class="gcard"><div class="gh"><span style="font-size:26px">✨</span><b>Criar um grupo</b></div><p class="lbl">Nome do grupo</p><div class="betin"><input id="gnome" maxlength="24" placeholder="Ex.: Os Brabos"></div><p class="sec" style="margin-top:8px">Você vira o líder e depois chama a galera. Cada um recebe uma notificação pra aceitar.</p><button class="go press" id="gcriar">👯 Criar grupo</button></div>`}
-  <h2>Todos os grupos</h2>${outros.length ? outros.map((g) => { const p = S.pend['p:' + g.id], cheio = g.membros.length >= MAX;
+  <h2>Todos os grupos</h2>${outros.length ? outros.map((g) => { const p = Y.nuvem ? (Y.gEstado && Y.gEstado.meusPedidos.includes(g.sid)) : S.pend['p:' + g.id], cheio = g.membros.length >= MAX;
     return `<div class="gcard"><div class="gh"><b>${esc(g.nome)}</b><span class="pill">${g.membros.length}/${MAX}</span></div>${membrosHTML(g)}<button class="btn ${p || cheio || mg ? 'wait' : ''} press" data-ped="${g.id}" style="width:100%;margin-top:6px" ${p || cheio ? 'disabled' : ''}>${p ? '⏳ Pedido enviado' : cheio ? 'Lotado' : mg ? 'Pedir pra entrar (saia do seu antes)' : '🙋 Pedir pra entrar'}</button></div>`; }).join('') : '<p class="sec">Nenhum outro grupo ainda.</p>'}
   <h2>Pix</h2><button class="row press" data-g="pix"><em>💸</em><div><b>Mandar Yukoins</b><small>Pra qualquer jogador</small></div><span>›</span></button>
   <h2>Roubar</h2><p class="sec">${Y.ev('paz') ? '🕊️ Trégua agora: ninguém rouba.' : `Chance <b class="num">${Math.round(chanceRoubo() * 100)}%</b> · leva <b>${Math.round(pctRoubo() * 100)}%</b> do saldo · se der ruim, multa de ${Math.round(10 * (1 - Y.tit('multa')))}% do seu · ${w > 0 ? `⏳ volta em ${Y.tempo(w)}` : '✅ pronto'}`}</p>
   ${[...reais()].sort((a, b) => saldoR(b) - saldoR(a)).map((n) => `<div class="row">${Y.pfp(n, 46)}<div><b>${esc(n)} ${onTag(n)}</b><small class="num">🪙 ${fmt(saldoR(n))}</small></div><button class="btn press" data-rb="${n}" ${w > 0 || Y.ev('paz') ? 'disabled' : ''}>🦹 Roubar</button></div>`).join('')}
   <h2>Ranking</h2>${r.map(([n, v], i) => `<div class="row ${n === EU ? 'on' : ''}"><em style="width:34px;text-align:center">${['🥇', '🥈', '🥉'][i] || `<small class="num" style="font-size:18px">${i + 1}º</small>`}</em>${Y.pfp(n, 42)}<div><b>${esc(nm(n))} ${onTag(n)}</b><small class="num">🪙 ${fmt(v)} · ${Y.online(n) ? '<span style="color:var(--green)">online agora</span>' : Y.visto(n)}</small></div></div>`).join('')}`;
-  { // grupos entre pessoas de verdade ainda não estão no servidor: esconde por enquanto
-    const hs = $$('h2', el), ini = hs.find((h) => h.textContent.trim() === 'Grupos'), fim = hs.find((h) => h.textContent.includes('Pix'));
-    if (ini && fim) { let n = ini; while (n && n !== fim) { n.style.display = 'none'; n = n.nextElementSibling; } } }
   if (!reais().length) { // ainda sem outros jogadores: some pix e roubo e aparece o aviso
     const hs = $$('h2', el), ini = hs.find((h) => h.textContent.includes('Pix')), fim = hs.find((h) => h.textContent.includes('Ranking'));
     if (ini && fim) { let n = ini; while (n && n !== fim) { const nx = n.nextElementSibling; n.remove(); n = nx; } fim.insertAdjacentHTML('beforebegin', '<div class="box vazio"><em>🫂</em><b>Por enquanto só tem você aqui</b><small>Manda o link pros seus amigos! Quem criar conta aparece no ranking e dá pra roubar e mandar pix.</small></div>'); } }
   ligaAcoes(el);
   $$('[data-conv]', el).forEach((b) => (b.onclick = () => Y.convidar(b.dataset.conv)));
   $$('[data-ped]', el).forEach((b) => (b.onclick = () => Y.pedirEntrar(gid(b.dataset.ped))));
-  $$('[data-tira]', el).forEach((b) => (b.onclick = () => { sai(b.dataset.tira); toast(`${b.dataset.tira} saiu do grupo`); Y.render(); }));
+  $$('[data-tira]', el).forEach((b) => (b.onclick = () => { if (Y.gAcao) return Y.gAcao.tirar(b.dataset.tira); sai(b.dataset.tira); toast(`${b.dataset.tira} saiu do grupo`); Y.render(); }));
   $$('[data-rb]', el).forEach((b) => (b.onclick = () => Y.roubar(b.dataset.rb)));
-  if (mg) { $('#gsair', el).onclick = () => { if (S.sessao) S.sessao = null; sai(EU); toast('🚪 Você saiu do grupo'); Y.render(); }; const d = $('#gdesf', el); if (d) d.onclick = () => { if (!confirm(`Desfazer o "${mg.nome}"? Todo mundo sai.`)) return; S.grupos = S.grupos.filter((g) => g !== mg); save(); toast('💥 Grupo desfeito'); Y.render(); }; }
-  else $('#gcriar', el).onclick = () => { const nome = $('#gnome', el).value.trim(); if (!nome) return toast('Dá um nome pro grupo'); if (S.grupos.some((g) => g.nome.toLowerCase() === nome.toLowerCase())) return toast('Já existe um grupo com esse nome'); S.grupos.push({ id: 'g' + Date.now(), nome, lider: EU, membros: [EU] }); fecharPend((n) => n.tipo === 'convite', 'nao'); save(); toast(`👯 Grupo "${nome}" criado! Agora chame a galera`); Y.golpe(); Y.render(); };
+  if (mg) { $('#gsair', el).onclick = () => { if (Y.gAcao) return Y.gAcao.sair(); if (S.sessao) S.sessao = null; sai(EU); toast('🚪 Você saiu do grupo'); Y.render(); }; const d = $('#gdesf', el); if (d) d.onclick = () => { if (Y.gAcao) return Y.gAcao.desfazer(mg.nome); if (!confirm(`Desfazer o "${mg.nome}"? Todo mundo sai.`)) return; S.grupos = S.grupos.filter((g) => g !== mg); save(); toast('💥 Grupo desfeito'); Y.render(); }; }
+  else $('#gcriar', el).onclick = () => { const nome = $('#gnome', el).value.trim(); if (!nome) return toast('Dá um nome pro grupo'); if (Y.gAcao) return Y.gAcao.criar(nome); if (S.grupos.some((g) => g.nome.toLowerCase() === nome.toLowerCase())) return toast('Já existe um grupo com esse nome'); S.grupos.push({ id: 'g' + Date.now(), nome, lider: EU, membros: [EU] }); fecharPend((n) => n.tipo === 'convite', 'nao'); save(); toast(`👯 Grupo "${nome}" criado! Agora chame a galera`); Y.golpe(); Y.render(); };
 });
 }
