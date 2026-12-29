@@ -508,3 +508,32 @@ body.folha-cima .scrim{z-index:38}body.folha-cima .sheet{z-index:39}
 .btn.off,.go.off{background:rgba(255,255,255,.18)!important;color:rgba(255,255,255,.6)!important;box-shadow:none!important;opacity:1}
 .atimer{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;background:var(--paper);color:var(--paperInk);font-weight:800;border-radius:999px;padding:5px 12px;font-size:13.5px;box-shadow:var(--shadow);display:none}
 .atimer.on{display:block}.atimer.urg{background:var(--pink);color:#fff;animation:pop .5s ease-out infinite alternate}
+
+/* ======== desempenho: sem desfoque em tempo real nos cartões (era o que travava no celular) ======== */
+.glass,.row,.box,.big,.tile,.bubble,.stat>*,.chance,.peso,.gcard,.bonus>div,.ev.off,.result .card2,.ttt button,.reveal div,.evcard{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.glass,.row,.box,.tile,.bubble,.stat>*,.chance,.peso,.gcard,.bonus>div,.ev.off,.reveal div{background:linear-gradient(140deg,rgba(120,98,92,.55),rgba(58,44,41,.62))}
+.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(rgba(42,32,30,.97),rgba(42,32,30,.9))}
+nav div{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(251,247,244,.97)}
+.sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(160deg,#5c4a46,#2a201e 70%)}
+.scrim{backdrop-filter:none}
+.bgfx .blob{animation:none;filter:blur(40px)}
+.bgfx .pills{animation:none;inset:0}
+.view{animation:in2 .2s ease-out}@keyframes in2{from{opacity:0;transform:translateY(6px)}}
+.pfp svg.glow{animation:none;filter:drop-shadow(0 0 5px var(--gl))}
+.flame.go2{animation:none}
+
+/* ======== cartões grandes coloridos (daily, semanal, milhão…) ======== */
+.big{position:relative;overflow:hidden;color:#fff;border:1px solid rgba(255,255,255,.28);background:linear-gradient(150deg,var(--c1,#7a6761),var(--c2,#3a2c29));box-shadow:0 10px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35);min-height:118px;padding:14px 14px 12px}
+.big::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 38%),repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.05) 22px 30px);pointer-events:none}
+.big::after{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 70%);pointer-events:none}
+.big em{position:absolute;right:10px;top:10px;font-size:40px;transform:rotate(8deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.big b{position:relative;margin-top:auto;font-size:23px;text-shadow:0 2px 8px rgba(0,0,0,.3);padding-right:44px}
+.big span{position:relative;color:rgba(255,255,255,.85);font-weight:700;font-size:13.5px;margin-top:4px}
+.big.ok{background:linear-gradient(150deg,var(--c1),var(--c2));color:#fff;border-color:rgba(255,255,255,.6);box-shadow:0 0 0 3px rgba(255,212,59,.35),0 12px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.big.ok span{align-self:flex-start;background:#fff;color:var(--c2);border-radius:999px;padding:3px 10px;font-weight:800}
+.big:not(.ok){filter:saturate(.55) brightness(.82)}
+.big:not(.ok) span{background:rgba(0,0,0,.25);border-radius:999px;padding:3px 10px;align-self:flex-start}
+.k-daily{--c1:#ff5a6e;--c2:#a3102a}.k-semanal{--c1:#9b6bff;--c2:#3d1a8f}.k-milhao{--c1:#ffb627;--c2:#a35a00}.k-adivinha{--c1:#38a6ff;--c2:#0b3f8a}
+.k-trab{--c1:#ff8f4a;--c2:#8f3300}.k-esmola{--c1:#c06c8c;--c2:#5a2340}.k-cofre{--c1:#2fd27a;--c2:#0b6b3a}
+.vazio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:20px 16px}.vazio em{font-style:normal;font-size:40px}.vazio b{font-size:17px}.vazio small{color:var(--soft)}
+.big b{font-size:21px;line-height:1}.big em{font-size:36px}

@@ -13,7 +13,8 @@ Object.assign(Y, { $, $$, rnd, pick, shuffle, fmt, lerValor, esc });
 
 // ---------- estado (fica só neste aparelho) ----------
 const KEY = 'yukiapp-v2';
-const BOTS0 = { Silva: 165506, Henri: 98210, Mel: 41300, Ana: 7200, Biel: 58900, Duda: 23400, Rafa: 87150, Lari: 12800, Theo: 33600 };
+// jogadores de verdade vêm do servidor; por enquanto não tem ninguém além de você
+const BOTS0 = {};
 const novo = () => ({
   saldo: 1000, cofre: 0, daily: 0, semanal: 0, trab: 0, trabN: 0, esmola: 0, roubo: 0,
   inv: {}, perm: {}, ativos: {}, titulos: ['novato'], titulo: 'novato', titulo2: null,
@@ -21,7 +22,7 @@ const novo = () => ({
   vit: {}, loteria: { dia: '', bil: 0 },
   bots: { ...BOTS0 },
   perfil: { nome: 'Você', av: '😎', foto: null },
-  grupos: [{ id: 'g1', nome: 'Os Brabos', lider: 'Henri', membros: ['Henri', 'Ana'] }, { id: 'g2', nome: 'Cassino Gang', lider: 'Biel', membros: ['Biel', 'Duda', 'Rafa'] }],
+  grupos: [],
   notif: [], pend: {},
   temCofre: false, compras: {}, lim: { dia: '' }, sessao: null, avisos: {},
 });
@@ -29,7 +30,8 @@ let S = novo();
 try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x) S = Object.assign(novo(), x, { st: Object.assign(novo().st, x.st || {}) }); } catch (e) {}
 const hot = window.claude?.hot; if (hot?.data?.saldo != null) S = Object.assign(novo(), hot.data);
 // versão antiga: grupo único vira lista de grupos; amigos novos entram
-Object.keys(BOTS0).forEach((k) => { if (S.bots[k] == null) S.bots[k] = BOTS0[k]; });
+// tira os jogadores de mentira da versão de teste
+S.bots = {}; S.grupos = (S.grupos || []).map((g) => ({ ...g, membros: g.membros.filter((m) => m === '@eu'), lider: '@eu' })).filter((g) => g.membros.length); S.notif = (S.notif || []).filter((n) => !n.de || n.de === 'Yuki'); S.pend = {}; S.sessao = null; delete S.duelVivo;
 if (S.cofre > 0) S.temCofre = true;
 if (S.grupo) { const g = S.grupo; S.grupos = S.grupos.map((x) => ({ ...x, membros: x.membros.filter((m) => !g.membros.includes(m)) })).filter((x) => x.membros.length); S.grupos.push({ id: 'g' + Date.now(), nome: g.nome, lider: '@eu', membros: ['@eu', ...g.membros] }); delete S.grupo; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };

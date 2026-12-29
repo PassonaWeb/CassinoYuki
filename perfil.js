@@ -4,7 +4,7 @@ const { $, $$, fmt, S, save, toast } = Y;
 const NOMES = { moeda: '🪙 Moeda', dado: '🎲 Dado', jokenpo: '✊ Jokenpô', slots: '🎰 Slots', corrida: '🐎 Corrida', minas: '💣 Minas', foguete: '🚀 Foguete', mm: '🃏 Maior ou menor', poker: '♠️ Pôquer', blackjack: '🂡 Blackjack', loteria: '🎟️ Loteria', rr: '🔫 Roleta russa', roleta: '🎡 Roleta', quiz: '❓ Quiz', forca: '🪢 Forca', adivinha: '🔢 Adivinha', termo: '🟩 Guess', desafio: '⚔️ Desafios' };
 // progresso dos títulos de conquista
 const PROG = { sortudo: () => [S.st.melhorSeq, 5], imparavel: () => [S.st.melhorSeq, 10], encrenqueiro: () => [S.st.roubos, 10], reidocrime: () => [S.st.roubos, 50], cdf: () => [S.st.quiz, 50], raposa: () => [S.st.desafios, 10], sniper: () => [S.st.numRoleta, 3], workaholic: () => [S.trabN, 500], milionario: () => [S.saldo + S.cofre, 1e6] };
-const timer = (nome, em, k, fn, txt) => { const w = Y.espera[k](), pode = w <= 0 && (k !== 'esmola' || S.saldo < 50); return `<button class="big press ${pode ? 'ok' : ''}" data-ac="${fn}"><em>${em}</em><b>${nome}</b><span>${w > 0 ? '⏳ ' + Y.tempo(w) : txt}</span></button>`; };
+const timer = (nome, em, k, fn, txt) => { const w = Y.espera[k](), pode = w <= 0 && (k !== 'esmola' || S.saldo < 50); return `<button class="big press k-${k} ${pode ? 'ok' : ''}" data-ac="${fn}"><em>${em}</em><b>${nome}</b><span>${w > 0 ? '⏳ ' + Y.tempo(w) : txt}</span></button>`; };
 
 // tudo que está te dando vantagem agora (com tempo ou porcentagem)
 const pc = (x) => `+${String(Math.round(x * 1000) / 10).replace('.', ',')}%`;
