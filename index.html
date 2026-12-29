@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cassino da Yuki">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="pills"></div><i class="stripe s1"></i><i class="stripe s2"></i>
@@ -53,17 +53,17 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="splash" id="splash" aria-hidden="true"></div>
 
-<script src="base.js"></script><script src="nuvem.js"></script>
-<script src="economia.js"></script>
-<script src="aposta.js"></script>
-<script src="roleta.js"></script>
-<script src="cabeca.js"></script>
-<script src="rapidez.js"></script>
-<script src="social.js"></script>
-<script src="duelo.js"></script>
-<script src="eventos.js"></script>
-<script src="perfil.js"></script>
-<script src="inicio.js"></script>
-<script>if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.endsWith("claude.ai") && !location.hostname.includes("claudeusercontent")) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+<script src="base.js?v=9"></script><script src="nuvem.js?v=9"></script>
+<script src="economia.js?v=9"></script>
+<script src="aposta.js?v=9"></script>
+<script src="roleta.js?v=9"></script>
+<script src="cabeca.js?v=9"></script>
+<script src="rapidez.js?v=9"></script>
+<script src="social.js?v=9"></script>
+<script src="duelo.js?v=9"></script>
+<script src="eventos.js?v=9"></script>
+<script src="perfil.js?v=9"></script>
+<script src="inicio.js?v=9"></script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.endsWith("claude.ai") && !location.hostname.includes("claudeusercontent")) navigator.serviceWorker.register("sw.js").then((r) => r.update()).catch(() => {}); let _rl = false; if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", () => { if (_rl) return; _rl = true; location.reload(); });</script>
 </body>
 </html>

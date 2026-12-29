@@ -16,6 +16,8 @@ const semRede = () => toast('📡 Sem conexão com o servidor, tenta de novo');
 
 // ---------- tela de entrar / criar conta ----------
 const telaConta = () => {
+  const st = document.createElement('style'); st.textContent = "/* ======== tela de conta ======== */\n#conta{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 10%,#7a1222,#1b0b0d 70%)}\n#conta .cbox{width:min(400px,100%);background:linear-gradient(150deg,#5c4a46,#2a201e);border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5);text-align:center;color:#fff}\n#conta .cyuki{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--gold,#ffd43b);box-shadow:0 0 0 4px rgba(224,22,43,.5)}\n#conta h1{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:32px;margin:8px 0 2px;text-transform:uppercase}\n#conta .lbl{text-align:left}\n#conta .ctabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.25);border-radius:999px;padding:4px;margin:14px 0 6px}\n#conta .ctabs button{border:0;border-radius:999px;padding:9px;font-weight:800;background:transparent;color:#fff;font:inherit;font-weight:800}\n#conta .ctabs button.on{background:#e0162b}\n#conta .cerr{color:#ffb3bb;min-height:18px;font-weight:700;margin:8px 0 0;font-size:14px}\n#conta input{width:100%}";
+  document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'conta';
   d.innerHTML = `<div class="cbox">
     <img src="yuki.jpg" alt="" class="cyuki"><h1>Cassino da Yuki</h1><p class="sec" id="csub">Crie sua conta pra entrar no ranking e jogar com a galera 🎰</p>
