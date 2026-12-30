@@ -59,7 +59,13 @@ else {
 
   // ---------- subir o save ----------
   let sujo = true, subindo = null, tSobe; const INICIO = Date.now();
-  const perfilPub = () => ({ nome: S.perfil.nome, av: S.perfil.av, foto: S.perfil.foto || null, borda: S.perfil.borda || 'vermelho', titulo: S.titulo, cofre: S.cofre || 0 });
+  const assin = () => JSON.stringify([S.perfil.nome, S.perfil.av, S.perfil.foto, S.perfil.borda, S.titulo]);
+  const perfilPub = () => { const a = assin(); if (a !== S.perfil._a) { S.perfil.t = S.perfil._a === undefined ? S.perfil.t || 0 : Date.now(); S.perfil._a = a; }
+    return { nome: S.perfil.nome, av: S.perfil.av, foto: S.perfil.foto || null, borda: S.perfil.borda || 'vermelho', titulo: S.titulo, cofre: S.cofre || 0, t: S.perfil.t || 0 }; };
+  // foto, nome, borda e título iguais em todos os aparelhos (vale o que foi mudado por último)
+  const pegaPerfil = (rp) => { if (!rp || !(rp.t > (S.perfil.t || 0))) return;
+    Object.assign(S.perfil, { nome: rp.nome || S.perfil.nome, av: rp.av || S.perfil.av, foto: rp.foto || null, borda: rp.borda || S.perfil.borda, t: rp.t });
+    if (rp.titulo && S.titulos.includes(rp.titulo)) S.titulo = rp.titulo; S.perfil._a = assin(); Y.topo && Y.topo(); Y.render(); };
   const efeito = (l) => l.reduce((a, e) => { const v = Number(e.v) || 0; if (e.k === 'stake' || e.k === 'gasto' || e.k === 'cofre') return a - v; if (e.k === 'fim') return a + (Number(e.l) || 0); return a + v; }, 0);
   const efCofre = (l) => l.reduce((a, e) => a + (e.k === 'cofre' ? Number(e.v) || 0 : 0), 0);
   const sobe = async () => {
@@ -75,9 +81,13 @@ else {
         // o saldo que vale é o do servidor (+ o que aconteceu enquanto a resposta vinha)
         const antes = S.saldo;
         S.saldo = Math.max(0, Number(r.saldo) + efeito(S._ev)); S.cofre = Math.max(0, Number(r.cofre) + efCofre(S._ev));
+        pegaPerfil(r.perfil);
         S.estrelas = r.estrelas || 0; S.imoveis = r.imoveis || {}; S.rendaH = r.rendaH || 0; S.pts = r.pts || 0; S.trofeus = r.trofeus || [];
         if (r.renda > 0) toast(`🏠 Seus imóveis renderam +${fmt(r.renda)}`);
-        if (r.recusados > 0) toast('⚠️ O servidor não aceitou ' + r.recusados + (r.recusados > 1 ? ' registros' : ' registro') + ' de saldo');
+        // daily, semanal e limites do dia valem pra todos os aparelhos (o servidor é quem sabe)
+        if (r.m) { const tm = (x) => (x ? Date.parse(x) : 0); S.daily = Math.max(S.daily || 0, tm(r.m.daily)); S.semanal = Math.max(S.semanal || 0, tm(r.m.semanal));
+          const c = r.m.cnt || {}, dl = new Date().toLocaleDateString('pt-BR'); if (!S.lim || S.lim.dia !== dl) S.lim = { dia: dl }; ['milhao', 'adivinha'].forEach((k) => { if (c[k] > (S.lim[k] || 0)) S.lim[k] = c[k]; }); }
+        if (r.recusados > 0) toast('⚠️ Um ganho não valeu: ' + (r.recusados > 1 ? r.recusados + ' registros ' : '') + 'já tinham sido usados ou passaram do limite');
         const ch = (r && r.chegou) || [];
         ch.forEach((m) => {
           const v = Math.abs(Number(m.valor));
