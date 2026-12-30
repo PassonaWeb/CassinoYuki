@@ -125,14 +125,14 @@ ap('foguete', '🚀', 'Foguete', 'até 100×', () => { let alvo = 0;
       Y.ao.fecha = () => { cancelAnimationFrame(raf); if (st && !st.fim && st.voando) { const m = Math.min(M((Y.agora() - st.t0) / 1000), st.crash); if (m < st.crash) { st.pulou = true; acaba(true, m); toast(`🚀 Pulou em ${x(m.toFixed(2))}×`); } else acaba(false); } }; } }; });
 
 // ---------- maior ou menor ----------
-ap('mm', '↕️', 'Maior ou menor', 'até 50×', () => ({
-  html: Y.chances([['Com um 2: maior', '92%'], ['Com um 6: maior', '58%'], ['Com um 7', '50% cada lado'], ['Cada acerto', '× 0,95 ÷ chance (até 50×)']]) + `<div class="stage"><div id="mmc">${Y.cartaHTML(null, true, 'big')}</div></div><div class="res"></div>${Y.apostaBox()}<div class="two"><button class="go press" id="maior">⬆️ Maior</button><button class="go press" id="menor">⬇️ Menor</button></div><button class="go alt press" id="mmgo">🃏 Começar</button>`,
+ap('mm', '↕️', 'Maior ou menor', 'até 20×', () => ({
+  html: Y.chances([['Com um 2: maior', '92%'], ['Com um 6: maior', '58%'], ['Com um 7', '50% cada lado'], ['Cada acerto', '× 0,90 ÷ chance (até 20×)']]) + `<div class="stage"><div id="mmc">${Y.cartaHTML(null, true, 'big')}</div></div><div class="res"></div>${Y.apostaBox()}<div class="two"><button class="go press" id="maior">⬆️ Maior</button><button class="go press" id="menor">⬇️ Menor</button></div><button class="go alt press" id="mmgo">🃏 Começar</button>`,
   boot: () => { let st = null; const mostra = (c) => { $('#mmc').innerHTML = Y.cartaHTML(c, false, 'big'); flip($('#mmc .card')); };
     $('#mmgo').onclick = () => { if (st && st.m > 1) { Y.devolve(st.v); const l = st.v + Y.fim(Math.round(st.v * st.m) - st.v, 'maiormenor', st.v, 'cartas'); Y.res(`Sacou ${x(st.m.toFixed(2))}× · +${fmt(l)} 💰`, true); st = null; $('#mmgo').textContent = '🃏 Começar'; return; } if (st) return toast('Acerte pelo menos uma antes de sacar');
       const v = Y.aposta(); if (!Y.podeApostar(v)) return; Y.mexe(-v, { pessoal: true, stake: true }); st = { v, b: Y.baralho(), m: 1 }; st.c = st.b.pop(); mostra(st.c); Y.res('A próxima é maior ou menor?', null); $('#mmgo').textContent = 'Sacar'; };
-    const joga = (maior) => { if (!st) return toast('Aperte Começar primeiro'); const a = st.c.v, p = maior ? (13 - a) / 12 : (a - 1) / 12; let nv = st.b.pop(); if (nv.v !== a && !(maior ? nv.v > a : nv.v < a) && Math.random() < Y.sorte()) nv = st.b.pop(); mostra(nv); st.c = nv;
+    const joga = (maior) => { if (!st) return toast('Aperte Começar primeiro'); const a = st.c.v, p = maior ? (13 - a) / 12 : (a - 1) / 12; let nv = st.b.pop(); if (nv.v !== a && !(maior ? nv.v > a : nv.v < a) && Math.random() < Y.sorte() * 0.3) nv = st.b.pop(); mostra(nv); st.c = nv;
       if (nv.v === a) return Y.res('Empate! Passa 🤝', null);
-      if (maior ? nv.v > a : nv.v < a) { st.m = Math.min(50, st.m * (0.95 / Math.max(p, 0.08))); if (st.m >= 8) Y.ganhaTit('cartas'); Y.res(`Acertou! ${x(st.m.toFixed(2))}× · ${fmt(st.v * st.m)}`, true); $('#mmgo').textContent = `Sacar ${fmt(st.v * st.m)}`; }
+      if (maior ? nv.v > a : nv.v < a) { st.m = Math.min(20, st.m * (0.9 / Math.max(p, 0.08))); if (st.m >= 8) Y.ganhaTit('cartas'); Y.res(`Acertou! ${x(st.m.toFixed(2))}× · ${fmt(st.v * st.m)}`, true); $('#mmgo').textContent = `Sacar ${fmt(st.v * st.m)}`; }
       else { Y.devolve(st.v); Y.fim(-st.v, 'maiormenor', st.v); Y.res(`Errou! -${fmt(st.v)}`, false); st = null; $('#mmgo').textContent = '🃏 Começar'; } };
     $('#maior').onclick = () => joga(true); $('#menor').onclick = () => joga(false); Y.ao.fecha = () => { if (st) Y.mexe(st.v, { pessoal: true, devolve: true }); }; },
 }));

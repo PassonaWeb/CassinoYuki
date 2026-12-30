@@ -82,11 +82,11 @@ Y.ev = (id) => Y.evento().id === id;
 // ---------- sorte e bônus ----------
 const ativo = (k) => S.ativos[k] && S.ativos[k] > Date.now();
 Y.ativo = ativo;
-Y.sorte = () => Math.min(Y.ev('sorte') ? 0.6 : 0.35, Y.tit('sorte') + (ativo('trevo') ? 0.1 : 0) + (S.perm.trevo ? 0.05 : 0) + (Y.ev('sorte') ? 0.25 : 0));
+Y.sorte = () => Math.min(Y.ev('sorte') ? 0.4 : 0.25, Y.tit('sorte') + (ativo('trevo') ? 0.1 : 0) + (S.perm.trevo ? 0.05 : 0) + (Y.ev('sorte') ? 0.25 : 0));
 Y.bonusPct = (ctx) => Y.tit('jogo') + (ctx ? Y.tit(ctx) : 0) + (ativo('amuleto') ? 0.1 : 0) + (S.perm.amuleto ? 0.05 : 0);
 Y.evMult = (ctx) => (Y.ev('dobro') ? 2 : 1) * (Y.ev('quiz') && (ctx === 'quiz' || ctx === 'rapid') ? 3 : 1) * (Y.ev('chuva') && (ctx === 'trab' || ctx === 'daily') ? 3 : 1);
 Y.bonus = (v, ctx) => Math.round(v * (1 + Y.bonusPct(ctx)) * Y.evMult(ctx));
-Y.comSorte = (f, ok) => { let r = f(); if (!ok(r) && Math.random() < Y.sorte()) r = f(); return r; };
+Y.comSorte = (f, ok) => { let r = f(); if (!ok(r) && Math.random() < Y.sorte() * 0.5) r = f(); return r; };
 
 // ---------- saldo, toast ----------
 let shown = S.saldo;
@@ -130,6 +130,7 @@ Y.fim = (lucro, jogo, aposta, ctx) => {
   S.st.apostas++; if (aposta >= 100000) Y.ganhaTit('baleia');
   const det = [];
   if (lucro > 0) { const base = lucro; lucro = Y.bonus(lucro, ctx); const p = Y.detBonus(ctx); if (p.length && lucro !== base) det.push(`Lucro ${fmt(base)} → ${fmt(lucro)} · ${p.join(' · ')}`);
+    const taxa = Math.round(lucro * 0.05); if (taxa > 0) { lucro -= taxa; det.push(`🏦 Taxa da casa (5%): -${fmt(taxa)}`); }
     S.st.seq++; S.st.melhorSeq = Math.max(S.st.melhorSeq, S.st.seq); S.vit[jogo] = (S.vit[jogo] || 0) + 1; S.st.ganho += lucro; S.st.maior = Math.max(S.st.maior, lucro); if (S.st.seq >= 5) Y.ganhaTit('sortudo'); if (lucro >= Math.max(aposta * 3, 5000)) setTimeout(() => Y.chuva(), 150); if ([2, 4, 6, 8, 10, 15].includes(S.st.seq)) setTimeout(() => toast(`🔥 ${S.st.seq} vitórias seguidas!`), 1200); }
   else if (lucro < 0) {
     S.st.seq = 0; S.st.perdido -= lucro;
@@ -140,7 +141,7 @@ Y.fim = (lucro, jogo, aposta, ctx) => {
   Y._det = det.join('<br>'); Y.rodada(false);
   Y._fim = { j: jogo, a: aposta }; try { return Y.mexe(lucro); } finally { Y._fim = null; }
 };
-Y.podeApostar = (v) => { if (!(v > 0)) { toast('✍️ Escolha quanto apostar'); return false; } if (v > S.saldo) { toast('💸 Saldo insuficiente'); return false; } if (Y.timeAtual().length) { const os = Y.timeAtual(), n = os.length + 1, falta = os.filter((m) => (S.bots[m] || 0) < v / n); if (falta.length) { toast(`👯 Sem saldo no grupo: ${falta.join(', ')}`); return false; } } Y.rodada(true); return true; };
+Y.podeApostar = (v) => { if (!(v > 0)) { toast('✍️ Escolha quanto apostar'); return false; } if (v > S.saldo) { toast('💸 Saldo insuficiente'); return false; } if (v > 100000) { toast('🎰 Aposta máxima: 100k por rodada'); return false; } if (Y.timeAtual().length) { const os = Y.timeAtual(), n = os.length + 1, falta = os.filter((m) => ((Y.REAIS && Y.REAIS[m] ? Y.REAIS[m].saldo : S.bots[m]) || 0) < v / n); if (falta.length) { toast(`👯 Sem saldo no grupo: ${falta.join(', ')}`); return false; } } Y.rodada(true); return true; };
 // durante a rodada some a aposta e o ✕ (quem apostou não sai no meio)
 const TMO = ['minas', 'mm', 'poker', 'blackjack', 'velha'];
 let tmo = null, tmoFim = 0;
