@@ -10,13 +10,13 @@ const H = 3600e3;
 // semanal volta toda segunda 00h, não importa quando pegou
 Y.proxSegunda = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7)); return d.getTime(); };
 Y.espera = { daily: () => S.daily + 20 * H - Date.now(), semanal: () => (S.semanal ? Y.proxSegunda(S.semanal) - Date.now() : 0), trab: () => S.trab + (Y.ev('chuva') ? 10 * 60e3 : H) - Date.now(), esmola: () => S.esmola + 10 * 60e3 - Date.now() };
-Y.daily = () => { if (Y.espera.daily() > 0) return toast(`⏳ Daily volta em ${Y.tempo(Y.espera.daily())}`); const v = Y.bonus(rnd(200, 400) * (S.perm.dobro || S.flag.dobro ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.daily = Date.now(); delete S.flag.dobro; Y.mexe(v, { pessoal: true, j: 'daily' }); toast(`🎁 Daily: +${fmt(v)}`); Y.render(); };
-Y.semanal = () => { if (Y.espera.semanal() > 0) return toast(`⏳ Semanal volta em ${Y.tempo(Y.espera.semanal())}`); const v = Y.bonus(rnd(2500, 4000) * (S.perm.semanal || S.flag.semanalx ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.semanal = Date.now(); delete S.flag.semanalx; Y.mexe(v, { pessoal: true, j: 'semanal' }); toast(`📅 Semanal: +${fmt(v)}`); Y.render(); };
+Y.daily = () => { if (Y.espera.daily() > 0) return toast(`⏳ Daily volta em ${Y.tempo(Y.espera.daily())}`); const v = Y.bonus(rnd(200, 400) * Y.escala() * (S.perm.dobro || S.flag.dobro ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.daily = Date.now(); delete S.flag.dobro; Y.mexe(v, { pessoal: true, j: 'daily' }); toast(`🎁 Daily: +${fmt(v)}`); Y.render(); };
+Y.semanal = () => { if (Y.espera.semanal() > 0) return toast(`⏳ Semanal volta em ${Y.tempo(Y.espera.semanal())}`); const v = Y.bonus(rnd(2500, 4000) * Y.escala() * (S.perm.semanal || S.flag.semanalx ? 2 : 1) * (1 + Y.tit('daily')), 'daily'); S.semanal = Date.now(); delete S.flag.semanalx; Y.mexe(v, { pessoal: true, j: 'semanal' }); toast(`📅 Semanal: +${fmt(v)}`); Y.render(); };
 Y.trabalhar = () => {
   if (Y.espera.trab() > 0) return toast(`😮‍💨 Descansa! Volta em ${Y.tempo(Y.espera.trab())}`);
   const a = Y.cargo(); S.trabN++; S.trab = Date.now(); if (S.trabN >= 500) Y.ganhaTit('workaholic');
   const ima = S.flag.ima ? 2 : 1; delete S.flag.ima;
-  const v = Y.bonus(rnd(50, 120) * a.c[2] * ima * (S.perm.ima ? 1.5 : 1) * (1 + Y.tit('trab')), 'trab'); Y.mexe(v, { pessoal: true, j: 'trab' });
+  const v = Y.bonus(rnd(50, 120) * Y.escala() * a.c[2] * ima * (S.perm.ima ? 1.5 : 1) * (1 + Y.tit('trab')), 'trab'); Y.mexe(v, { pessoal: true, j: 'trab' });
   const b = Y.cargo(); toast(b.i > a.i ? `🎉 PROMOÇÃO! Agora você é ${b.c[1]}` : `💼 +${fmt(v)} pelo bico${ima > 1 ? ' (ímã 2×)' : ''}`); Y.render();
 };
 Y.esmola = () => { if (S.saldo >= 50) return toast('🥺 Esmola é só pra quem tem menos de 50'); if (Y.espera.esmola() > 0) return toast(`⏳ Volta em ${Y.tempo(Y.espera.esmola())}`); S.esmola = Date.now(); const v = rnd(30, 50) * (Y.ev('chuva') ? 3 : 1); Y.mexe(v, { pessoal: true, j: 'esmola' }); toast(`🥺 A Yuki ficou com dó: +${v}`); Y.render(); };
@@ -92,7 +92,7 @@ Y.estoque = () => { const h = Math.floor(Date.now() / H); const seed = S.lojaRef
   return Object.keys(Y.ITENS).filter((k) => r() < RAR[Y.ITENS[k][3]][2]).map((k) => { const [a, b] = QTD[Y.ITENS[k][3]]; return [k, a + Math.floor(r() * (b - a + 1))]; }).sort((x, y) => ORDEM.indexOf(Y.ITENS[x[0]][3]) - ORDEM.indexOf(Y.ITENS[y[0]][3]) || Y.ITENS[x[0]][2] - Y.ITENS[y[0]][2]); };
 Y.resta = (k) => { const e = Y.estoque().find((x) => x[0] === k); if (!e) return 0; if (!S.compras || S.compras.c !== chaveLoja()) S.compras = { c: chaveLoja() }; return e[1] - (S.compras[k] || 0); };
 Y.compraCofre = () => { if (S.temCofre) return; const p = Y.preco(5000); if (S.saldo < p) return toast(`💸 O cofre custa ${fmt(p)}`); S.temCofre = true; Y.mexe(-p, { pessoal: true }); toast('🏦 Cofre comprado! Agora dá pra guardar dinheiro'); Y.render(); };
-Y.preco = (p) => Math.max(1, Math.round(p * (1 - Y.tit('loja') - (Y.ev('blackfriday') ? 0.4 : 0))));
+Y.preco = (p) => Math.max(1, Math.round(p * Y.escala() * (1 - Y.tit('loja') - (Y.ev('blackfriday') ? 0.4 : 0))));
 Y.comprar = (k) => { const p = Y.preco(Y.ITENS[k][2]); if (Y.resta(k) <= 0) return toast('📦 Esgotado! Volta na próxima troca'); if (S.saldo < p) return toast('💸 Saldo insuficiente'); S.compras[k] = (S.compras[k] || 0) + 1; S.inv[k] = (S.inv[k] || 0) + 1; Y.mexe(-p, { pessoal: true }); toast(`${Y.ITENS[k][0]} ${Y.ITENS[k][1]} foi pra mochila!`); Y.render(); };
 Y.refresh = () => { const p = Y.preco(20000); if (S.saldo < p) return toast(`💸 O refresh custa ${fmt(p)}`); S.lojaRef = { h: Math.floor(Date.now() / H), s: rnd(1, 2e9) }; Y.mexe(-p, { pessoal: true }); toast('🔄 Estoque novo! A próxima troca continua no horário'); Y.render(); };
 Y.compraTit = (k) => { const t = Y.TIT[k]; if (S.titulos.includes(k)) return; if (S.saldo < t[2]) return toast('💸 Saldo insuficiente'); S.titulos.push(k); Y.mexe(-t[2], { pessoal: true }); toast(`🏷️ Comprou ${t[0]} ${t[1]}! Equipe no Perfil`); Y.render(); };
@@ -112,6 +112,7 @@ Y.view('loja', (el) => {
   <div class="row"><em>🔄</em><div><b>Refresh da loja</b><small>Troca o estoque agora. A próxima troca continua em ${min} min!</small></div><button class="btn press num" id="refresh">🪙 ${fmt(Y.preco(20000))}</button></div>
   <h2>🏷️ Títulos à venda</h2><p class="sec">Só o título que você usa dá bônus.</p>
   ${Object.entries(Y.TIT).filter(([, t]) => t[2]).map(([k, t]) => `<div class="row ${S.titulos.includes(k) ? 'lock' : ''}"><em>${t[0]}</em><div><b>${t[1]}</b><small>🎁 ${t[5]}</small></div><button class="btn press num" data-buyt="${k}" ${S.titulos.includes(k) || S.saldo < t[2] ? 'disabled' : ''}>${S.titulos.includes(k) ? '✅ Seu' : '🪙 ' + fmt(t[2])}</button></div>`).join('')}
+  ${Y.luxoHTML ? Y.luxoHTML() : ''}
   <h2>🎒 Mochila</h2>${Y.mochilaHTML()}`;
   $('#refresh', el).onclick = Y.refresh; const bc = $('#buycofre', el); if (bc) bc.onclick = Y.compraCofre;
 });

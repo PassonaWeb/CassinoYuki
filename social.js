@@ -6,7 +6,9 @@ const bots = () => Object.keys(S.bots);
 const reais = () => Object.keys(Y.REAIS || {});
 const saldoR = (n) => (Y.REAIS[n] ? Y.REAIS[n].saldo : 0);
 const nm = Y.nome;
-const rank = () => [...reais().map((n) => [n, saldoR(n) + (Y.REAIS[n].perfil.cofre || 0)]), [EU, S.saldo + S.cofre]].sort((a, b) => b[1] - a[1]);
+const estr = (n) => (n === EU ? S.estrelas || 0 : (Y.REAIS[n] && Y.REAIS[n].perfil.estrelas) || 0);
+Y.estrelasDe = estr;
+const rank = () => [...reais().map((n) => [n, saldoR(n) + (Y.REAIS[n].perfil.cofre || 0)]), [EU, S.saldo + S.cofre]].sort((a, b) => estr(b[0]) - estr(a[0]) || b[1] - a[1]);
 Y.rank = rank;
 // quem está online (na prévia é simulado e muda a cada 15 min)
 Y.online = (id) => (id === EU ? true : !!(Y.REAIS && Y.REAIS[id] && Y.REAIS[id].online));
@@ -161,7 +163,8 @@ Y.view('social', (el) => {
   <h2>Pix</h2><button class="row press" data-g="pix"><em>💸</em><div><b>Mandar Yukoins</b><small>Pra qualquer jogador</small></div><span>›</span></button>
   <h2>Roubar</h2><p class="sec">${Y.ev('paz') ? '🕊️ Trégua agora: ninguém rouba.' : `Chance <b class="num">${Math.round(chanceRoubo() * 100)}%</b> · leva <b>${Math.round(pctRoubo() * 100)}%</b> do saldo · se der ruim, multa de ${Math.round(10 * (1 - Y.tit('multa')))}% do seu · ${w > 0 ? `⏳ volta em ${Y.tempo(w)}` : '✅ pronto'}`}</p>
   ${[...reais()].sort((a, b) => saldoR(b) - saldoR(a)).map((n) => `<div class="row">${Y.pfp(n, 46)}<div><b>${esc(n)} ${onTag(n)}</b><small class="num">🪙 ${fmt(saldoR(n))}</small></div><button class="btn press" data-rb="${n}" ${w > 0 || Y.ev('paz') ? 'disabled' : ''}>🦹 Roubar</button></div>`).join('')}
-  <h2>Ranking</h2>${r.map(([n, v], i) => `<div class="row ${n === EU ? 'on' : ''}"><em style="width:34px;text-align:center">${['🥇', '🥈', '🥉'][i] || `<small class="num" style="font-size:18px">${i + 1}º</small>`}</em>${Y.pfp(n, 42)}<div><b>${esc(nm(n))} ${onTag(n)}</b><small class="num">🪙 ${fmt(v)} · ${Y.online(n) ? '<span style="color:var(--green)">online agora</span>' : Y.visto(n)}</small></div></div>`).join('')}`;
+  ${Y.temporadaHTML ? Y.temporadaHTML() : ''}
+  <h2>Ranking</h2>${r.map(([n, v], i) => `<div class="row ${n === EU ? 'on' : ''}"><em style="width:34px;text-align:center">${['🥇', '🥈', '🥉'][i] || `<small class="num" style="font-size:18px">${i + 1}º</small>`}</em>${Y.pfp(n, 42)}<div><b>${esc(nm(n))} ${estr(n) ? `<span class="estr">⭐${estr(n)}</span>` : ''}${Y.trofeusHTML ? Y.trofeusHTML(n) : ''} ${onTag(n)}</b><small class="num">🪙 ${fmt(v)} · ${Y.online(n) ? '<span style="color:var(--green)">online agora</span>' : Y.visto(n)}</small></div></div>`).join('')}`;
   if (!reais().length) { // ainda sem outros jogadores: some pix e roubo e aparece o aviso
     const hs = $$('h2', el), ini = hs.find((h) => h.textContent.includes('Pix')), fim = hs.find((h) => h.textContent.includes('Ranking'));
     if (ini && fim) { let n = ini; while (n && n !== fim) { const nx = n.nextElementSibling; n.remove(); n = nx; } fim.insertAdjacentHTML('beforebegin', '<div class="box vazio"><em>🫂</em><b>Por enquanto só tem você aqui</b><small>Manda o link pros seus amigos! Quem criar conta aparece no ranking e dá pra roubar e mandar pix.</small></div>'); } }

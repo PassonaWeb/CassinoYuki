@@ -83,7 +83,8 @@ Y.ev = (id) => Y.evento().id === id;
 const ativo = (k) => S.ativos[k] && S.ativos[k] > Date.now();
 Y.ativo = ativo;
 Y.sorte = () => Math.min(Y.ev('sorte') ? 0.4 : 0.25, Y.tit('sorte') + (ativo('trevo') ? 0.1 : 0) + (S.perm.trevo ? 0.05 : 0) + (Y.ev('sorte') ? 0.25 : 0));
-Y.bonusPct = (ctx) => Y.tit('jogo') + (ctx ? Y.tit(ctx) : 0) + (ativo('amuleto') ? 0.1 : 0) + (S.perm.amuleto ? 0.05 : 0);
+Y.escala = () => Math.max(1, Math.sqrt(Math.max(0, (S.saldo || 0) + (S.cofre || 0)) / 20000)); // prêmios e preços crescem com o patrimônio
+Y.bonusPct = (ctx) => (S.estrelas || 0) * 0.05 + Y.tit('jogo') + (ctx ? Y.tit(ctx) : 0) + (ativo('amuleto') ? 0.1 : 0) + (S.perm.amuleto ? 0.05 : 0);
 Y.evMult = (ctx) => (Y.ev('dobro') ? 2 : 1) * (Y.ev('quiz') && (ctx === 'quiz' || ctx === 'rapid') ? 3 : 1) * (Y.ev('chuva') && (ctx === 'trab' || ctx === 'daily') ? 3 : 1);
 Y.bonus = (v, ctx) => Math.round(v * (1 + Y.bonusPct(ctx)) * Y.evMult(ctx));
 Y.comSorte = (f, ok) => { let r = f(); if (!ok(r) && Math.random() < Y.sorte() * 0.5) r = f(); return r; };
@@ -104,7 +105,7 @@ Y.timeAtual = () => (Y.sessaoAtiva() ? S.sessao.membros.filter((m) => m !== EU) 
 // dinheiro: pessoal; só divide no jogo do time (proposto pelo líder) ou num desafio com time
 // livro-caixa: tudo que mexe no saldo vira um registro que o servidor confere (ninguém edita o saldo na mão)
 S._ev = S._ev || [];
-const reg = (e) => { S._ev.push(e); if (S._ev.length > 400) S._ev.splice(0, S._ev.length - 400); };
+const reg = (e) => { try { Y.aoReg && Y.aoReg(e); } catch (x) {} S._ev.push(e); if (S._ev.length > 400) S._ev.splice(0, S._ev.length - 400); };
 Y.reg = reg;
 Y.devolve = (v) => { v = Math.round(v); if (!(v > 0)) return; S.saldo += v; reg({ k: 'devolve', v }); save(); };
 Y.mexe = (v, opt = {}) => {

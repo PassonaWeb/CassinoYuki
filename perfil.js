@@ -40,6 +40,7 @@ Y.view('perfil', (el) => {
   const r = Y.rank(), pos = r.findIndex((x) => x[0] === Y.EU) + 1, c = Y.cargo(), vit = Object.entries(S.vit).filter(([k]) => NOMES[k]).sort((a, b) => b[1] - a[1]);
   const rl = S.titulos.includes('realeza'), wr = S.roubo + 3600e3 - Date.now();
   el.innerHTML = `<div class="box" style="display:flex;gap:14px;align-items:center;margin-top:14px">${Y.pfp(Y.EU, 86)}<div style="flex:1"><b style="font:800 italic 28px/1 var(--disp);text-transform:uppercase">${Y.esc(Y.nome(Y.EU))}</b><small style="display:block;color:var(--soft);margin-top:4px">${Y.nomeTit()}</small><small style="display:block;color:var(--soft)">${c.c[1]} · ${pos}º no ranking</small></div><button class="btn alt press" data-g="editperfil">✏️ Editar</button></div>
+  ${Y.renascerHTML ? Y.renascerHTML() : ''}
   <h2>📊 Status</h2><div class="stat">
     <div><small>👛 Carteira</small><b class="num">🪙 ${fmt(S.saldo)}</b></div>${S.temCofre ? `<button class="press" data-g="cofre" style="text-align:left;color:var(--ink)"><small style="display:block;color:var(--soft);font-size:13px">🏦 Cofre (tocar)</small><b class="num" style="font-size:19px">🪙 ${fmt(S.cofre)}</b></button>` : ''}
     <div><small>🏆 Ranking</small><b class="num">${pos}º de ${r.length}</b></div>
@@ -80,10 +81,11 @@ Y.jogo('editperfil', { em: '✏️', nome: 'Seu perfil', tag: '', tela: () => ({
     <p class="lbl">Ou um emoji</p><div class="chips">${AVS.map((a) => `<button class="chip press ${!S.perfil.foto && S.perfil.av === a ? 'on' : ''}" data-av="${a}" style="font-size:24px">${a}</button>`).join('')}</div>
     <p class="lbl">Borda</p><div class="bordas">${Y.BASICAS.map((k) => `<button class="press ${(S.perfil.borda || 'vermelho') === k ? 'on' : ''}" data-bd="${k}">${Y.moldura(k)}${Y.BORDAS[k].n}</button>`).join('')}</div>
     <p class="lbl">Bordas de título</p><div class="bordas">${Object.keys(Y.TIT).map((k) => { const tem = S.titulos.includes(k); return `<button class="press ${tem ? '' : 'lock'} ${S.perfil.borda === k ? 'on' : ''}" data-bd="${k}" ${tem ? '' : `data-lock="${Y.TIT[k][1]}"`}>${Y.moldura(k)}${Y.TIT[k][1]}</button>`; }).join('')}</div>
+    ${Y.bordasEspeciais ? Y.bordasEspeciais() : ''}
     <button class="go press" id="epok">Salvar</button>`,
   boot: () => { const p = () => { $('#epv').innerHTML = Y.pfp(Y.EU, 120); Y.topo(); };
     $$('[data-av]', Y.sheetEl).forEach((b) => (b.onclick = () => { S.perfil.av = b.dataset.av; S.perfil.foto = null; save(); $$('[data-av]', Y.sheetEl).forEach((x) => x.classList.toggle('on', x === b)); p(); }));
-    $$('[data-bd]', Y.sheetEl).forEach((b) => (b.onclick = () => { if (b.dataset.lock) return toast(`🔒 Ganhe o título ${b.dataset.lock} pra usar essa borda`); S.perfil.borda = b.dataset.bd; save(); $$('[data-bd]', Y.sheetEl).forEach((x) => x.classList.toggle('on', x === b)); p(); }));
+    $$('[data-bd]', Y.sheetEl).forEach((b) => (b.onclick = () => { if (b.dataset.lockmsg) return toast(b.dataset.lockmsg); if (b.dataset.lock) return toast(`🔒 Ganhe o título ${b.dataset.lock} pra usar essa borda`); S.perfil.borda = b.dataset.bd; save(); $$('[data-bd]', Y.sheetEl).forEach((x) => x.classList.toggle('on', x === b)); p(); }));
     $('#eptira').onclick = () => { S.perfil.foto = null; save(); p(); };
     $('#epf').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), z = 160; c.width = c.height = z; const k = Math.max(z / img.width, z / img.height), w = img.width * k, h = img.height * k; c.getContext('2d').drawImage(img, (z - w) / 2, (z - h) / 2, w, h); S.perfil.foto = c.toDataURL('image/jpeg', 0.82); save(); p(); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); };
     $('#epok').onclick = () => { S.perfil.nome = $('#epn').value.trim() || 'Você'; save(); Y.fecha(); toast('✨ Perfil salvo'); }; } }) });

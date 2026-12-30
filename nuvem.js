@@ -75,6 +75,8 @@ else {
         // o saldo que vale é o do servidor (+ o que aconteceu enquanto a resposta vinha)
         const antes = S.saldo;
         S.saldo = Math.max(0, Number(r.saldo) + efeito(S._ev)); S.cofre = Math.max(0, Number(r.cofre) + efCofre(S._ev));
+        S.estrelas = r.estrelas || 0; S.imoveis = r.imoveis || {}; S.rendaH = r.rendaH || 0; S.pts = r.pts || 0; S.trofeus = r.trofeus || [];
+        if (r.renda > 0) toast(`🏠 Seus imóveis renderam +${fmt(r.renda)}`);
         if (r.recusados > 0) toast('⚠️ O servidor não aceitou ' + r.recusados + (r.recusados > 1 ? ' registros' : ' registro') + ' de saldo');
         const ch = (r && r.chegou) || [];
         ch.forEach((m) => {
@@ -83,6 +85,7 @@ else {
           else if (m.tipo === 'roubado') Y.notifica({ tipo: 'info', cor: 'rr', de: m.de, tit: `🦹 ${m.de} te roubou!`, txt: `Levou ${fmt(v)} Yukoins. Guarda no cofre da próxima 😿` });
           else if (m.tipo === 'multa') Y.notifica({ tipo: 'info', cor: 'pronto', de: m.de, tit: `🚓 ${m.de} tentou te roubar e se deu mal`, txt: `Você ganhou a multa: +${fmt(v)} Yukoins` });
         });
+        ch.forEach((m) => { if (m.tipo === 'duelo' && Y.missaoEv) Y.missaoEv('duelo'); if (m.tipo === 'temporada') Y.notifica({ tipo: 'info', cor: 'tit', de: 'Yuki', tit: '🏆 Prêmio da temporada!', txt: `+${fmt(Math.abs(Number(m.valor)))} Yukoins pelo pódio da temporada` }); });
         const soma = ch.reduce((a, m) => a + Number(m.valor), 0);
         if (soma && Date.now() - INICIO < 15000) toast(soma >= 0 ? `💸 Enquanto você tava fora: +${fmt(soma)} Yukoins` : `🦹 Enquanto você tava fora, saíram ${fmt(-soma)} Yukoins`);
         localStorage.setItem(SAVE, JSON.stringify(S));

@@ -64,7 +64,7 @@ ap('corrida', '🐎', 'Corrida', '4,5×', () => { const N = ['Pé de Pano', 'Rel
 
 // ---------- campo minado ----------
 ap('minas', '💣', 'Campo minado', 'até 50×', () => { let nb = 3, st = null;
-  const multi = (b, k) => { let m = 1; for (let i = 0; i < k; i++) m *= (25 - i) / (25 - b - i); return m * 0.97; };
+  const multi = (b, k) => { let m = 1; for (let i = 0; i < k; i++) m *= (25 - i) / (25 - b - i); return Math.min(100, m * 0.97); }; // teto de 100×
   const tab = () => [1, 3, 5, 10].map((b) => [`💣 ${b} · 1ª casa ${Math.round((25 - b) / 25 * 100)}%`, [1, 3, 5].map((k) => `${k}→${x(multi(b, k).toFixed(2))}×`).join(' ')]);
   return { html: Y.chances(tab()) + `<div class="stage" style="min-height:0"><div class="mines" id="mines">${Array.from({ length: 25 }, (_, i) => `<button class="press" data-m="${i}" aria-label="Casa ${i + 1}">❔</button>`).join('')}</div></div><div class="res"></div>${Y.apostaBox()}<div class="cfg"><p class="lbl">Quantas bombas?</p><div class="chips">${[1, 3, 5, 7, 10].map((b) => `<button class="chip press" data-nb="${b}">💣 ${b}</button>`).join('')}</div></div><button class="go press" id="mgo">💣 Começar</button>`,
     boot: () => { const cs = $$('[data-m]', sh()), go = $('#mgo'); const pb = () => $$('[data-nb]', sh()).forEach((c) => c.classList.toggle('on', +c.dataset.nb === nb)); pb();

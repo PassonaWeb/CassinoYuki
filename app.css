@@ -569,3 +569,23 @@ body.sem-net .big:not(.k-milhao):not(.k-adivinha){filter:grayscale(1) brightness
 .tgl{width:52px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);position:relative;flex:none;transition:background .2s}
 .tgl i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .tgl.on{background:var(--green,#2fd27a)}.tgl.on i{transform:translateX(22px)}
+
+/* ======== progressão ======== */
+.estr{display:inline-block;font-size:11.5px;font-weight:800;color:#3a2200;background:linear-gradient(135deg,#ffe27a,#ffb02e);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:middle;box-shadow:0 0 10px rgba(255,212,59,.5)}
+.trof{font-size:13px;margin-left:3px;vertical-align:middle}
+.renasce{border:1px solid rgba(255,212,59,.45);background:linear-gradient(140deg,rgba(255,180,40,.28),rgba(60,30,10,.55))}
+.renasce .rtop{display:flex;gap:10px;align-items:flex-start}.renasce .rtop em{font-style:normal;font-size:34px;filter:drop-shadow(0 0 10px #ffd43b)}
+.renasce small{display:block;color:var(--soft);margin-top:2px}
+.rbar,.mbar{display:block;position:relative;height:16px;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden;margin:10px 0}
+.rbar i,.mbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd43b,#ff7a00);border-radius:999px}
+.rbar span{position:relative;display:block;text-align:center;font-size:11.5px;font-weight:800;line-height:16px;color:#fff;text-shadow:0 1px 2px #000}
+.mbar{height:7px;margin:6px 0 0}.mbar i{background:linear-gradient(90deg,#2fd27a,#19c9e0)}
+.missoes{display:grid;gap:8px}
+.miss{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:11px 12px;border-radius:18px;background:linear-gradient(140deg,rgba(120,98,92,.55),rgba(58,44,41,.62));border:1px solid var(--line)}
+.miss em{font-style:normal;font-size:26px}.miss b{font-size:15px}.miss small{display:block;color:var(--soft);font-size:12.5px}
+.miss .cnt{font-weight:800;color:var(--soft);font-size:13px}.miss .ok{font-size:20px}
+.miss.pronta{border-color:rgba(255,212,59,.7);box-shadow:0 0 0 2px rgba(255,212,59,.25)}.miss.pronta .btn{background:linear-gradient(135deg,#ffd43b,#ff9f1c);color:#3a2200;font-weight:800}
+.miss.feita{opacity:.55}
+.temp .ttop{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;margin-bottom:6px}
+.temp .ttop small{display:block;color:var(--soft);font-size:12px}.temp .ttop b{font-size:20px}
+.row.lux{border-color:rgba(167,139,250,.35)}.row.lux em.lpfp{width:46px;height:46px;display:grid;place-items:center}.row.lux em.lpfp svg{width:46px;height:46px}
