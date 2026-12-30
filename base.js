@@ -141,7 +141,7 @@ Y.fim = (lucro, jogo, aposta, ctx) => {
   Y._det = det.join('<br>'); Y.rodada(false);
   Y._fim = { j: jogo, a: aposta }; try { return Y.mexe(lucro); } finally { Y._fim = null; }
 };
-Y.podeApostar = (v) => { if (!(v > 0)) { toast('✍️ Escolha quanto apostar'); return false; } if (v > S.saldo) { toast('💸 Saldo insuficiente'); return false; } if (v > 100000) { toast('🎰 Aposta máxima: 100k por rodada'); return false; } if (Y.timeAtual().length) { const os = Y.timeAtual(), n = os.length + 1, falta = os.filter((m) => ((Y.REAIS && Y.REAIS[m] ? Y.REAIS[m].saldo : S.bots[m]) || 0) < v / n); if (falta.length) { toast(`👯 Sem saldo no grupo: ${falta.join(', ')}`); return false; } } Y.rodada(true); return true; };
+Y.podeApostar = (v) => { if (!(v > 0)) { toast('✍️ Escolha quanto apostar'); return false; } if (v > S.saldo) { toast('💸 Saldo insuficiente'); return false; } if (Y.timeAtual().length) { const os = Y.timeAtual(), n = os.length + 1, falta = os.filter((m) => ((Y.REAIS && Y.REAIS[m] ? Y.REAIS[m].saldo : S.bots[m]) || 0) < v / n); if (falta.length) { toast(`👯 Sem saldo no grupo: ${falta.join(', ')}`); return false; } } Y.rodada(true); return true; };
 // durante a rodada some a aposta e o ✕ (quem apostou não sai no meio)
 const TMO = ['minas', 'mm', 'poker', 'blackjack', 'velha'];
 let tmo = null, tmoFim = 0;
@@ -170,7 +170,7 @@ Y.fecha = (forca) => {
   else { sheet.classList.remove('on'); scrim.classList.remove('on'); document.body.classList.remove('folha-cima'); }
   Y.render?.(); };
 scrim.onclick = () => Y.fecha(); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (sheet.classList.contains('on') || $('#mesa').classList.contains('on'))) Y.fecha(); });
-const CONTRA_YUKI = ['moeda', 'dado', 'jokenpo', 'mm', 'blackjack', 'poker', 'velha', 'roleta', 'quiz', 'milhao', 'adivinha'];
+const CONTRA_YUKI = ['moeda', 'dado', 'jokenpo', 'mm', 'blackjack', 'poker', 'roleta', 'quiz', 'milhao', 'adivinha'];
 const FALA = { win: ['😾 Sorte sua...', '🙀 Como assim?!', '😿 Leva, vai...', '😤 Isso não vai ficar assim!'], lose: ['😼 Essa é minha!', '😹 Tenta de novo', '💅 A casa sempre ganha', '😽 Obrigada pelos Yukoins'], oi: ['😼 Bora, quanto vai ser?', '🐱 Escolhe aí que eu te pego', '😏 Tá com sorte hoje?'] };
 Y.abre = (id) => {
   const g = Y.GAMES[id]; if (!g) return;
